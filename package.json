@@ -1,0 +1,43 @@
+{
+    "name": "tollwren",
+    "version": "1.0.0",
+    "description": "",
+    "homepage": "https://github.com/thomas367/tollwren#readme",
+    "bugs": {
+        "url": "https://github.com/thomas367/tollwren/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/thomas367/tollwren.git"
+    },
+    "license": "ISC",
+    "author": "Thomas Liakos",
+    "type": "module",
+    "main": "index.js",
+    "scripts": {
+        "dev": "tsx watch src/index.ts",
+        "build": "tsc",
+        "start": "node dist/index.js",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "prettier:fix": "prettier --write .",
+        "prettier": "prettier --check .",
+        "check": "npm run typecheck && npm run lint && npm run prettier"
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "@types/express": "5.0.6",
+        "@types/node": "26.6.11",
+        "eslint": "10.16.0",
+        "eslint-config-prettier": "10.1.9",
+        "globals": "17.14.0",
+        "prettier": "3.10.1",
+        "tsx": "4.23.15",
+        "typescript": "6.0.3",
+        "typescript-eslint": "8.74.0"
+    },
+    "dependencies": {
+        "express": "5.3.0"
+    }
+}
