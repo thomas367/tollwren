@@ -2,6 +2,10 @@
     "name": "tollwren",
     "version": "1.0.0",
     "description": "",
+    "imports": {
+        "#test/*": "./test/*",
+        "#*": "./src/*"
+    },
     "homepage": "https://github.com/thomas367/tollwren#readme",
     "bugs": {
         "url": "https://github.com/thomas367/tollwren/issues"

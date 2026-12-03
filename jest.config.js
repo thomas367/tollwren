@@ -11,4 +11,8 @@ export default {
     }),
     testEnvironment: 'node',
     testMatch: ['**/*.test.ts'],
+    moduleNameMapper: {
+        '^#test/(.*)$': '<rootDir>/test/$1',
+        '^#(.*)$': '<rootDir>/src/$1',
+    },
 };
