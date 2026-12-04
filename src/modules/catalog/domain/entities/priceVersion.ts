@@ -1,4 +1,4 @@
-import { Money } from '#/modules/catalog/domain/value-objects/money.ts';
+import { Money } from '#/modules/catalog/domain/valueObjects/money.ts';
 
 export const BILLING_INTERVALS = ['MONTHLY', 'ANNUAL'] as const;
 
