@@ -26,11 +26,7 @@ export class PostgresPlanRepository implements PlanRepository {
 
         const row = result.rows[0];
 
-        if (row === undefined) {
-            return null;
-        }
-
-        return this.toDomain(row);
+        return row === undefined ? null : this.toDomain(row);
     }
 
     async findByCode(code: PlanCode): Promise<Plan | null> {
@@ -42,11 +38,7 @@ export class PostgresPlanRepository implements PlanRepository {
 
         const row = result.rows[0];
 
-        if (row === undefined) {
-            return null;
-        }
-
-        return this.toDomain(row);
+        return row === undefined ? null : this.toDomain(row);
     }
 
     async save(plan: Plan): Promise<void> {
