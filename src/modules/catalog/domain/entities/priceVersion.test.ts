@@ -1,19 +1,20 @@
 import { describe, expect, it } from '@jest/globals';
 import { Money } from '#/modules/catalog/domain/valueObjects/money.ts';
 import { PriceVersion } from '#/modules/catalog/domain/entities/priceVersion.ts';
+import { BillingInterval } from '#/modules/catalog/domain/enums/billingInterval.ts';
 
 describe('PriceVersion', () => {
     const validProps = {
         id: 'price-version-1',
         planId: 'plan-1',
         version: 1,
-        interval: 'MONTHLY' as const,
+        interval: BillingInterval.MONTHLY,
         price: new Money({ amountMinor: 1000, currency: 'EUR' }),
     };
 
     it.each([
-        ['monthly', 'MONTHLY'],
-        ['annual', 'ANNUAL'],
+        ['monthly', BillingInterval.MONTHLY],
+        ['annual', BillingInterval.ANNUAL],
     ] as const)('accepts a valid %s price version', (_name, interval) => {
         const priceVersion = new PriceVersion({ ...validProps, interval });
 

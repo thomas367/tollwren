@@ -1,6 +1,4 @@
-export const PLAN_CODES = ['FREE', 'PRO', 'ENTERPRISE'] as const;
-
-export type PlanCode = (typeof PLAN_CODES)[number];
+import { PlanCode } from '#/modules/catalog/domain/enums/planCode.ts';
 
 export interface PlanProps {
     id: string;
@@ -26,7 +24,7 @@ export class Plan {
             throw new Error('Plan name cannot be empty');
         }
 
-        if (!PLAN_CODES.includes(props.code)) {
+        if (!Object.values(PlanCode).includes(props.code)) {
             throw new Error('Invalid plan code');
         }
 

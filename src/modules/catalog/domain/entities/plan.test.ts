@@ -1,18 +1,18 @@
 import { describe, expect, it } from '@jest/globals';
 import { Plan } from '#/modules/catalog/domain/entities/plan.ts';
-import type { PlanCode } from '#/modules/catalog/domain/entities/plan.ts';
+import { PlanCode } from '#/modules/catalog/domain/enums/planCode.ts';
 
 describe('Plan', () => {
     it('should create a valid plan', () => {
         const plan = new Plan({
             id: 'plan-1',
-            code: 'PRO',
+            code: PlanCode.PRO,
             name: 'Pro',
             isActive: true,
         });
 
         expect(plan.id).toBe('plan-1');
-        expect(plan.code).toBe('PRO');
+        expect(plan.code).toBe(PlanCode.PRO);
         expect(plan.name).toBe('Pro');
         expect(plan.isActive).toBe(true);
     });
@@ -21,7 +21,7 @@ describe('Plan', () => {
         expect(() => {
             new Plan({
                 id: '',
-                code: 'PRO',
+                code: PlanCode.PRO,
                 name: 'Pro',
                 isActive: true,
             });
@@ -32,7 +32,7 @@ describe('Plan', () => {
         expect(() => {
             new Plan({
                 id: '   ',
-                code: 'PRO',
+                code: PlanCode.PRO,
                 name: 'Pro',
                 isActive: true,
             });
@@ -43,7 +43,7 @@ describe('Plan', () => {
         expect(() => {
             new Plan({
                 id: 'plan-1',
-                code: 'PRO',
+                code: PlanCode.PRO,
                 name: '',
                 isActive: true,
             });
@@ -54,7 +54,7 @@ describe('Plan', () => {
         expect(() => {
             new Plan({
                 id: 'plan-1',
-                code: 'PRO',
+                code: PlanCode.PRO,
                 name: '   ',
                 isActive: true,
             });
@@ -75,7 +75,7 @@ describe('Plan', () => {
     it('should deactivate a plan', () => {
         const plan = new Plan({
             id: 'plan-1',
-            code: 'PRO',
+            code: PlanCode.PRO,
             name: 'Pro',
             isActive: true,
         });
@@ -87,7 +87,7 @@ describe('Plan', () => {
     it('should activate a plan', () => {
         const plan = new Plan({
             id: 'plan-1',
-            code: 'PRO',
+            code: PlanCode.PRO,
             name: 'Pro',
             isActive: false,
         });
@@ -99,7 +99,7 @@ describe('Plan', () => {
     it('same the same when deactivating an already inactive plan', () => {
         const plan = new Plan({
             id: 'plan-1',
-            code: 'PRO',
+            code: PlanCode.PRO,
             name: 'Pro',
             isActive: false,
         });
@@ -111,7 +111,7 @@ describe('Plan', () => {
     it('same the same when activating an already active plan', () => {
         const plan = new Plan({
             id: 'plan-1',
-            code: 'PRO',
+            code: PlanCode.PRO,
             name: 'Pro',
             isActive: true,
         });

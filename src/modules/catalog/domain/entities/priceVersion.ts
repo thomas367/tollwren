@@ -1,8 +1,5 @@
 import { Money } from '#/modules/catalog/domain/valueObjects/money.ts';
-
-export const BILLING_INTERVALS = ['MONTHLY', 'ANNUAL'] as const;
-
-export type BillingInterval = (typeof BILLING_INTERVALS)[number];
+import { BillingInterval } from '#/modules/catalog/domain/enums/billingInterval.ts';
 
 export interface PriceVersionProps {
     id: string;
@@ -62,7 +59,7 @@ export class PriceVersion {
             throw new Error('PriceVersion version must be a positive integer');
         }
 
-        if (!BILLING_INTERVALS.includes(props.interval)) {
+        if (!Object.values(BillingInterval).includes(props.interval)) {
             throw new Error('Invalid billing interval');
         }
 

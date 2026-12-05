@@ -1,4 +1,5 @@
-import type { Plan, PlanCode } from '#/modules/catalog/domain/entities/plan.ts';
+import type { Plan } from '#/modules/catalog/domain/entities/plan.ts';
+import type { PlanCode } from '#/modules/catalog/domain/enums/planCode.ts';
 
 export interface PlanRepository {
     findById(id: string): Promise<Plan | null>;

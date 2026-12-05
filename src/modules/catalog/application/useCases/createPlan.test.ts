@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import type { Plan, PlanCode } from '#modules/catalog/domain/entities/plan.ts';
+import type { Plan } from '#modules/catalog/domain/entities/plan.ts';
+import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import type { PlanRepository } from '#modules/catalog/domain/repositories/planRepository.ts';
 import { CreatePlan } from '#modules/catalog/application/useCases/createPlan.ts';
 
@@ -35,7 +36,7 @@ describe('CreatePlan', () => {
 
         const input = {
             id: 'plan-1',
-            code: 'PRO' as PlanCode,
+            code: PlanCode.PRO,
             name: 'Pro Plan',
         };
 
@@ -53,7 +54,7 @@ describe('CreatePlan', () => {
 
         const input = {
             id: 'plan-2',
-            code: 'FREE' as PlanCode,
+            code: PlanCode.FREE,
             name: 'Free Plan',
         };
 
@@ -72,7 +73,7 @@ describe('CreatePlan', () => {
 
         const input1 = {
             id: 'plan-3',
-            code: 'PRO' as PlanCode,
+            code: PlanCode.PRO,
             name: 'Pro Plan',
         };
 
@@ -80,7 +81,7 @@ describe('CreatePlan', () => {
 
         const input2 = {
             id: 'plan-4',
-            code: 'PRO' as PlanCode,
+            code: PlanCode.PRO,
             name: 'Another Pro Plan',
         };
 
@@ -93,7 +94,7 @@ describe('CreatePlan', () => {
 
         const input = {
             id: 'plan-5',
-            code: 'ENTERPRISE' as PlanCode,
+            code: PlanCode.ENTERPRISE,
             name: 'Enterprise Plan',
         };
 
@@ -101,7 +102,7 @@ describe('CreatePlan', () => {
 
         const duplicateInput = {
             id: 'plan-6',
-            code: 'ENTERPRISE' as PlanCode,
+            code: PlanCode.ENTERPRISE,
             name: 'Duplicate Enterprise Plan',
         };
 
@@ -125,7 +126,7 @@ describe('CreatePlan', () => {
 
         const input = {
             id: 'plan-7',
-            code: 'PRO' as PlanCode,
+            code: PlanCode.PRO,
             name: '',
         };
 
