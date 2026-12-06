@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import { Plan } from '#modules/catalog/domain/entities/plan.ts';
 import type { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import type { PlanRepository } from '#modules/catalog/domain/repositories/planRepository.ts';
+import { PlanCodeAlreadyExistsError } from '#modules/catalog/domain/errors/planCodeAlreadyExistsError.ts';
 
 interface PlanRow {
     id: string;
@@ -49,7 +50,21 @@ export class PostgresPlanRepository implements PlanRepository {
                         SET is_active = EXCLUDED.is_active
                     `;
 
-        await this.pool.query(query, [plan.id, plan.code, plan.name, plan.isActive]);
+        try {
+            await this.pool.query(query, [plan.id, plan.code, plan.name, plan.isActive]);
+        } catch (error) {
+            if (
+                error instanceof Error &&
+                'code' in error &&
+                error.code === '23505' &&
+                'constraint' in error &&
+                error.constraint === 'plans_code_key'
+            ) {
+                throw new PlanCodeAlreadyExistsError(plan.code);
+            }
+
+            throw error;
+        }
     }
 
     private toDomain(row: PlanRow): Plan {

@@ -1,6 +1,7 @@
 import { Plan } from '#modules/catalog/domain/entities/plan.ts';
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import type { PlanRepository } from '#modules/catalog/domain/repositories/planRepository.ts';
+import { PlanCodeAlreadyExistsError } from '#modules/catalog/domain/errors/planCodeAlreadyExistsError.ts';
 
 export interface CreatePlanInput {
     id: string;
@@ -18,7 +19,7 @@ export class CreatePlan {
     async execute(input: CreatePlanInput): Promise<Plan> {
         const existingPlan = await this.planRepository.findByCode(input.code);
         if (existingPlan) {
-            throw new Error(`A plan with code ${input.code} already exists`);
+            throw new PlanCodeAlreadyExistsError(input.code);
         }
 
         const newPlan = new Plan({
