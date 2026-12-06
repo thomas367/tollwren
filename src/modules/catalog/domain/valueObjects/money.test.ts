@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { Money } from '#/modules/catalog/domain/valueObjects/money.ts';
-import type { Currency } from '#/modules/catalog/domain/valueObjects/money.ts';
+import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
+import type { Currency } from '#modules/catalog/domain/valueObjects/money.ts';
 
 describe('Money', () => {
     it('should create a valid Money object USD', () => {

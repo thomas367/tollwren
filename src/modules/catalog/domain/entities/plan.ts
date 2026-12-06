@@ -1,4 +1,4 @@
-import { PlanCode } from '#/modules/catalog/domain/enums/planCode.ts';
+import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 
 export interface PlanProps {
     id: string;

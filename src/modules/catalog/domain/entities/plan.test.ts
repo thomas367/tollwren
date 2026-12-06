@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { Plan } from '#/modules/catalog/domain/entities/plan.ts';
-import { PlanCode } from '#/modules/catalog/domain/enums/planCode.ts';
+import { Plan } from '#modules/catalog/domain/entities/plan.ts';
+import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 
 describe('Plan', () => {
     it('should create a valid plan', () => {

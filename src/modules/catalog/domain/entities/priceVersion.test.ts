@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { Money } from '#/modules/catalog/domain/valueObjects/money.ts';
-import { PriceVersion } from '#/modules/catalog/domain/entities/priceVersion.ts';
-import { BillingInterval } from '#/modules/catalog/domain/enums/billingInterval.ts';
+import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
+import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
+import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
 
 describe('PriceVersion', () => {
     const validProps = {

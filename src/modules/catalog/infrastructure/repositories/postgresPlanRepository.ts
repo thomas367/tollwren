@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { Plan } from '#modules/catalog/domain/entities/plan.ts';
-import type { PlanCode } from '#/modules/catalog/domain/enums/planCode.ts';
+import type { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import type { PlanRepository } from '#modules/catalog/domain/repositories/planRepository.ts';
 
 interface PlanRow {
