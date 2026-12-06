@@ -1,7 +1,7 @@
 {
     "name": "tollwren",
     "version": "1.0.0",
-    "description": "",
+    "description": "A production-style billing and subscription management system.",
     "imports": {
         "#test/*": "./test/*",
         "#*": "./src/*"
