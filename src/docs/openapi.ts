@@ -1,4 +1,7 @@
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
+import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { CURRENCIES, MAX_AMOUNT_MINOR } from '#modules/catalog/domain/valueObjects/money.ts';
+import { publishPriceVersionOperation } from '#modules/catalog/presentation/routes/publishPriceVersion.docs.ts';
 import { createPlanOperation } from '#modules/catalog/presentation/routes/createPlan.docs.ts';
 
 const planCode = {
@@ -15,6 +18,26 @@ const planName = {
     example: 'Pro',
 };
 
+const priceProperties = {
+    interval: {
+        type: 'string',
+        enum: Object.values(BillingInterval),
+        example: BillingInterval.MONTHLY,
+    },
+    amountMinor: {
+        type: 'integer',
+        minimum: 0,
+        maximum: MAX_AMOUNT_MINOR,
+        description: 'Amount in minor currency units. For EUR, 1299 means €12.99. A Free plan requires 0.',
+        example: 1299,
+    },
+    currency: {
+        type: 'string',
+        enum: [...CURRENCIES],
+        example: 'EUR',
+    },
+};
+
 export const openapi = {
     openapi: '3.0.3',
     info: {
@@ -24,6 +47,9 @@ export const openapi = {
     paths: {
         '/plans': {
             post: createPlanOperation,
+        },
+        '/plans/{planId}/priceVersions': {
+            post: publishPriceVersionOperation,
         },
     },
     components: {
@@ -51,6 +77,34 @@ export const openapi = {
                         type: 'boolean',
                         example: true,
                     },
+                },
+            },
+            PublishPriceVersionRequest: {
+                type: 'object',
+                required: ['interval', 'amountMinor', 'currency'],
+                properties: priceProperties,
+            },
+            PriceVersion: {
+                type: 'object',
+                required: ['id', 'planId', 'version', 'interval', 'amountMinor', 'currency'],
+                properties: {
+                    id: {
+                        type: 'string',
+                        format: 'uuid',
+                        description: 'ID of this specific price version.',
+                    },
+                    planId: {
+                        type: 'string',
+                        format: 'uuid',
+                        description: 'ID of the plan that owns this price version.',
+                    },
+                    version: {
+                        type: 'integer',
+                        minimum: 1,
+                        description: 'Version number for this plan, billing interval, and currency.',
+                        example: 1,
+                    },
+                    ...priceProperties,
                 },
             },
             ErrorResponse: {
