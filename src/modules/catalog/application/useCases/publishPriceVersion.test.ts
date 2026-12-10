@@ -6,14 +6,16 @@ import { Plan } from '#modules/catalog/domain/entities/plan.ts';
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { InMemoryPlanRepository } from '#test/helpers/repositories/inMemoryPlanRepository.ts';
 import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
+import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
+import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
 
-const setup = async (isActive = true) => {
+const setup = async (isActive = true, code: PlanCode = PlanCode.PRO) => {
     const planRepository = new InMemoryPlanRepository();
     const priceVersionRepository = new InMemoryPriceVersionRepository();
 
     const plan = new Plan({
         id: 'plan-1',
-        code: PlanCode.PRO,
+        code: code,
         name: 'Pro Plan',
         isActive,
     });
@@ -212,5 +214,52 @@ describe('PublishPriceVersion', () => {
                 price: new Money({ amountMinor: 1000, currency: 'USD' }),
             }),
         ).rejects.toThrow('Database unavailable');
+    });
+
+    it('rejects with PlanNotFoundError and saves nothing when the plan does not exist', async () => {
+        const { publishPriceVersionUseCase, priceVersionRepository } = await setup();
+
+        const input = {
+            id: 'price-1',
+            planId: 'missing-plan',
+            interval: BillingInterval.MONTHLY,
+            price: new Money({ amountMinor: 100, currency: 'EUR' }),
+        };
+
+        await expect(publishPriceVersionUseCase.execute(input)).rejects.toThrow(PlanNotFoundError);
+        expect(await priceVersionRepository.findById(input.id)).toBeNull();
+    });
+
+    it.each([PlanCode.FREE, PlanCode.PRO])('publishes a zero price for a %s plan', async (code) => {
+        const { plan, publishPriceVersionUseCase, priceVersionRepository } = await setup(true, code);
+
+        const input = {
+            id: 'price-1',
+            planId: plan.id,
+            interval: BillingInterval.MONTHLY,
+            price: new Money({ amountMinor: 0, currency: 'EUR' }),
+        };
+
+        const published = await publishPriceVersionUseCase.execute(input);
+        const saved = await priceVersionRepository.findById(input.id);
+
+        expect(published.version).toBe(1);
+        expect(saved?.planId).toBe(plan.id);
+        expect(saved?.price.amountMinor).toBe(0);
+        expect(saved?.price.currency).toBe('EUR');
+    });
+
+    it('rejects with FreePlanPriceError and saves nothing when a FREE price is positive', async () => {
+        const { plan, publishPriceVersionUseCase, priceVersionRepository } = await setup(true, PlanCode.FREE);
+
+        const input = {
+            id: 'price-1',
+            planId: plan.id,
+            interval: BillingInterval.MONTHLY,
+            price: new Money({ amountMinor: 1, currency: 'EUR' }),
+        };
+
+        await expect(publishPriceVersionUseCase.execute(input)).rejects.toThrow(FreePlanPriceError);
+        expect(await priceVersionRepository.findById(input.id)).toBeNull();
     });
 });

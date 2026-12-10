@@ -3,6 +3,9 @@ import type { PriceVersionRepository } from '#modules/catalog/domain/repositorie
 import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
 import type { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
+import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
+import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
 
 export interface PublishPriceVersionInput {
     id: string;
@@ -23,7 +26,11 @@ export class PublishPriceVersion {
     async execute(input: PublishPriceVersionInput): Promise<PriceVersion> {
         const existingPlan = await this.planRepository.findById(input.planId);
         if (!existingPlan) {
-            throw new Error(`Plan with ID ${input.planId} does not exist`);
+            throw new PlanNotFoundError(input.planId);
+        }
+
+        if (existingPlan.code === PlanCode.FREE && input.price.amountMinor > 0) {
+            throw new FreePlanPriceError();
         }
 
         const latestVersion = await this.priceVersionRepository.findLatestVersion(

@@ -9,7 +9,7 @@ export const app = express();
 const catalog = createCatalogModule(pool);
 
 app.use(express.json());
-app.use(createCatalogRouter(catalog.createPlan));
+app.use(createCatalogRouter(catalog));
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 app.get('/health', (_req, res) => {
