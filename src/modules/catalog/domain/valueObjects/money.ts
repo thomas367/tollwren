@@ -7,7 +7,7 @@ export interface MoneyProps {
     currency: Currency;
 }
 
-const MAX_AMOUNT_MINOR = 999_999_999;
+export const MAX_AMOUNT_MINOR = 999_999_999;
 
 export class Money {
     private readonly _amountMinor: number;
