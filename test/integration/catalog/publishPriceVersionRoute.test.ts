@@ -20,6 +20,9 @@ function setup() {
         createCatalogRouter({
             createPlan: { execute: jest.fn<CatalogDependencies['createPlan']['execute']>() },
             publishPriceVersion: { execute },
+            getLatestPriceVersion: {
+                execute: jest.fn<CatalogDependencies['getLatestPriceVersion']['execute']>(),
+            },
         }),
     );
 

@@ -9,6 +9,8 @@ import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { PlanCodeAlreadyExistsError } from '#modules/catalog/domain/errors/planCodeAlreadyExistsError.ts';
 import { createCatalogRouter } from '#modules/catalog/presentation/routes/catalogRouter.ts';
 
+type CatalogDependencies = Parameters<typeof createCatalogRouter>[0];
+
 function setup() {
     const execute = jest.fn<CreatePlan['execute']>();
     const app = express();
@@ -18,6 +20,9 @@ function setup() {
         createCatalogRouter({
             createPlan: { execute },
             publishPriceVersion: { execute: jest.fn<PublishPriceVersion['execute']>() },
+            getLatestPriceVersion: {
+                execute: jest.fn<CatalogDependencies['getLatestPriceVersion']['execute']>(),
+            },
         }),
     );
 
