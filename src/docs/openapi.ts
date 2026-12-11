@@ -2,6 +2,7 @@ import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.t
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { CURRENCIES, MAX_AMOUNT_MINOR } from '#modules/catalog/domain/valueObjects/money.ts';
 import { createPlanOperation } from '#modules/catalog/presentation/routes/createPlan.docs.ts';
+import { getLatestPriceVersionOperation } from '#modules/catalog/presentation/routes/getLatestPriceVersion.docs.ts';
 import { publishPriceVersionOperation } from '#modules/catalog/presentation/routes/publishPriceVersion.docs.ts';
 
 const planCode = {
@@ -50,6 +51,9 @@ export const openapi = {
         },
         '/plans/{planId}/priceVersions': {
             post: publishPriceVersionOperation,
+        },
+        '/plans/{planId}/priceVersions/latest': {
+            get: getLatestPriceVersionOperation,
         },
     },
     components: {
@@ -106,6 +110,24 @@ export const openapi = {
                     },
                     ...priceProperties,
                 },
+            },
+            LatestPriceVersionResponse: {
+                allOf: [
+                    { $ref: '#/components/schemas/PriceVersion' },
+                    {
+                        type: 'object',
+                        required: ['amount'],
+                        properties: {
+                            amount: {
+                                type: 'string',
+                                pattern: '^[0-9]+\\.[0-9]{2}$',
+                                description:
+                                    'Price in major currency units with two decimal places. A zero price is "0.00".',
+                                example: '14.99',
+                            },
+                        },
+                    },
+                ],
             },
             ErrorResponse: {
                 type: 'object',
