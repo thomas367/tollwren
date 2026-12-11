@@ -2,8 +2,8 @@ import type { PriceVersion } from '#modules/catalog/domain/entities/priceVersion
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
 import { CURRENCIES, type Currency } from '#modules/catalog/domain/valueObjects/money.ts';
 import {
-    toPublishPriceVersionResponse,
     type PublishPriceVersionResponseDto,
+    toPublishPriceVersionResponse,
 } from '#modules/catalog/presentation/dtos/publishPriceVersionDto.ts';
 
 export interface GetLatestPriceVersionQueryDto {

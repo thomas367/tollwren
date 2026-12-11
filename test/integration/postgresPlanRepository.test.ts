@@ -1,4 +1,4 @@
-import { afterEach, afterAll, beforeAll, beforeEach, describe, it } from '@jest/globals';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it } from '@jest/globals';
 
 /**
  * TODO: Technical debt: Implement integration tests for PostgresPlanRepository.

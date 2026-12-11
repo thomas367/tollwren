@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+
 import { CreatePlan } from '#modules/catalog/application/useCases/createPlan.ts';
 import { PublishPriceVersion } from '#modules/catalog/application/useCases/publishPriceVersion.ts';
 import { PostgresPlanRepository } from '#modules/catalog/infrastructure/repositories/postgresPlanRepository.ts';

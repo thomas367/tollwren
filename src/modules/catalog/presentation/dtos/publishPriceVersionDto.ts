@@ -1,6 +1,6 @@
 import type { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
-import { CURRENCIES, MAX_AMOUNT_MINOR, type Currency } from '#modules/catalog/domain/valueObjects/money.ts';
+import { CURRENCIES, type Currency, MAX_AMOUNT_MINOR } from '#modules/catalog/domain/valueObjects/money.ts';
 
 export interface PublishPriceVersionRequestDto {
     interval: BillingInterval;

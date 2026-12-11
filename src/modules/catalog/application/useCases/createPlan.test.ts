@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
+
 import { CreatePlan } from '#modules/catalog/application/useCases/createPlan.ts';
+import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { InMemoryPlanRepository } from '#test/helpers/repositories/inMemoryPlanRepository.ts';
 
 describe('CreatePlan', () => {

@@ -1,12 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
+
 import type { CreatePlan } from '#modules/catalog/application/useCases/createPlan.ts';
+import type { PublishPriceVersion } from '#modules/catalog/application/useCases/publishPriceVersion.ts';
 import { Plan } from '#modules/catalog/domain/entities/plan.ts';
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
-import { createCatalogRouter } from '#modules/catalog/presentation/routes/catalogRouter.ts';
 import { PlanCodeAlreadyExistsError } from '#modules/catalog/domain/errors/planCodeAlreadyExistsError.ts';
-import type { PublishPriceVersion } from '#modules/catalog/application/useCases/publishPriceVersion.ts';
+import { createCatalogRouter } from '#modules/catalog/presentation/routes/catalogRouter.ts';
 
 function setup() {
     const execute = jest.fn<CreatePlan['execute']>();

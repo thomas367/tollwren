@@ -1,8 +1,8 @@
-import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { CURRENCIES, MAX_AMOUNT_MINOR } from '#modules/catalog/domain/valueObjects/money.ts';
-import { publishPriceVersionOperation } from '#modules/catalog/presentation/routes/publishPriceVersion.docs.ts';
 import { createPlanOperation } from '#modules/catalog/presentation/routes/createPlan.docs.ts';
+import { publishPriceVersionOperation } from '#modules/catalog/presentation/routes/publishPriceVersion.docs.ts';
 
 const planCode = {
     type: 'string',

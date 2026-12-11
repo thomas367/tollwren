@@ -1,5 +1,5 @@
-import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 
 export interface PriceVersionProps {
     id: string;

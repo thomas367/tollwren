@@ -1,13 +1,14 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
-import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
+
 import { PublishPriceVersion } from '#modules/catalog/application/useCases/publishPriceVersion.ts';
 import { Plan } from '#modules/catalog/domain/entities/plan.ts';
+import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
-import { InMemoryPlanRepository } from '#test/helpers/repositories/inMemoryPlanRepository.ts';
-import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
 import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
 import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
+import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
+import { InMemoryPlanRepository } from '#test/helpers/repositories/inMemoryPlanRepository.ts';
+import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
 
 const setup = async (isActive = true, code: PlanCode = PlanCode.PRO) => {
     const planRepository = new InMemoryPlanRepository();

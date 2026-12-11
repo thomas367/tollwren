@@ -1,8 +1,9 @@
 import type { Pool } from 'pg';
-import type { PriceVersionRepository } from '#modules/catalog/domain/repositories/priceVersionRepository.ts';
-import { Money, type Currency } from '#modules/catalog/domain/valueObjects/money.ts';
+
 import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
 import type { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import type { PriceVersionRepository } from '#modules/catalog/domain/repositories/priceVersionRepository.ts';
+import { type Currency, Money } from '#modules/catalog/domain/valueObjects/money.ts';
 
 interface PriceVersionRow {
     id: string;

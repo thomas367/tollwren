@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
+
 import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 
 describe('PriceVersion', () => {
     const validProps = {
@@ -71,7 +72,9 @@ describe('PriceVersion', () => {
     it('throws for an unsupported billing interval', () => {
         const props = { ...validProps, interval: 'WEEKLY' };
 
-        expect(() => Reflect.construct(PriceVersion, [props])).toThrow('Invalid billing interval');
+        expect(() => {
+            Reflect.construct(PriceVersion, [props]);
+        }).toThrow('Invalid billing interval');
     });
 
     it.each([
@@ -80,6 +83,8 @@ describe('PriceVersion', () => {
     ])('throws for %s', (_description, price) => {
         const props = { ...validProps, price };
 
-        expect(() => Reflect.construct(PriceVersion, [props])).toThrow('PriceVersion price must be a Money instance');
+        expect(() => {
+            Reflect.construct(PriceVersion, [props]);
+        }).toThrow('PriceVersion price must be a Money instance');
     });
 });

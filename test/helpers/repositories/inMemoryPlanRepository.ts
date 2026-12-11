@@ -1,5 +1,5 @@
 import type { Plan } from '#modules/catalog/domain/entities/plan.ts';
-import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
+import type { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import type { PlanRepository } from '#modules/catalog/domain/repositories/planRepository.ts';
 
 export class InMemoryPlanRepository implements PlanRepository {

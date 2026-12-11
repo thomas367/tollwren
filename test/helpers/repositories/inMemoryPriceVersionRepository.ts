@@ -1,5 +1,5 @@
 import type { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
-import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import type { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
 import type { PriceVersionRepository } from '#modules/catalog/domain/repositories/priceVersionRepository.ts';
 import type { Currency } from '#modules/catalog/domain/valueObjects/money.ts';
 

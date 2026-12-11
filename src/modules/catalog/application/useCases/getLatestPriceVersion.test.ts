@@ -1,12 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
+
 import {
     GetLatestPriceVersion,
     type GetLatestPriceVersionInput,
 } from '#modules/catalog/application/useCases/getLatestPriceVersion.ts';
-import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
-import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
-import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
 import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
+import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
+import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
 
 const setup = () => {
     const priceVersionRepository = new InMemoryPriceVersionRepository();

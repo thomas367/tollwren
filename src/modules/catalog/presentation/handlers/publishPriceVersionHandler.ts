@@ -1,13 +1,15 @@
-import type { RequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
+
+import type { RequestHandler } from 'express';
+
 import type { PublishPriceVersion } from '#modules/catalog/application/useCases/publishPriceVersion.ts';
+import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
+import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
+import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 import {
     parsePublishPriceVersionRequest,
     toPublishPriceVersionResponse,
 } from '#modules/catalog/presentation/dtos/publishPriceVersionDto.ts';
-import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
-import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
-import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

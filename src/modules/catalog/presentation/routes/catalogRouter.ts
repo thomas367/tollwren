@@ -1,7 +1,8 @@
 import { Router } from 'express';
+
 import type { CreatePlan } from '#modules/catalog/application/useCases/createPlan.ts';
-import { createPlanHandler } from '#modules/catalog/presentation/handlers/createPlanHandler.ts';
 import type { PublishPriceVersion } from '#modules/catalog/application/useCases/publishPriceVersion.ts';
+import { createPlanHandler } from '#modules/catalog/presentation/handlers/createPlanHandler.ts';
 import { publishPriceVersionHandler } from '#modules/catalog/presentation/handlers/publishPriceVersionHandler.ts';
 
 interface CatalogRouterDependencies {
