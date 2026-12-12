@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { Plan } from '#modules/catalog/domain/entities/plan.ts';
+import { MAX_PLAN_NAME_LENGTH, Plan } from '#modules/catalog/domain/entities/plan.ts';
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 
 describe('Plan', () => {
@@ -119,5 +119,42 @@ describe('Plan', () => {
 
         plan.activate();
         expect(plan.isActive).toBe(true);
+    });
+
+    it('should accept a plan name with the maximum allowed length', () => {
+        const name = 'a'.repeat(MAX_PLAN_NAME_LENGTH);
+
+        const plan = new Plan({
+            id: 'plan-1',
+            code: PlanCode.PRO,
+            name,
+            isActive: true,
+        });
+
+        expect(plan.name).toBe(name);
+    });
+
+    it('should reject a plan name exceeding the maximum allowed length', () => {
+        expect(
+            () =>
+                new Plan({
+                    id: 'plan-1',
+                    code: PlanCode.PRO,
+                    name: 'a'.repeat(MAX_PLAN_NAME_LENGTH + 1),
+                    isActive: true,
+                }),
+        ).toThrow(`Plan name cannot exceed ${MAX_PLAN_NAME_LENGTH} characters`);
+    });
+
+    it('should reject a plan name containing null characters', () => {
+        expect(
+            () =>
+                new Plan({
+                    id: 'plan-1',
+                    code: PlanCode.PRO,
+                    name: 'Pro\u0000Plan',
+                    isActive: true,
+                }),
+        ).toThrow('Plan name cannot contain null characters');
     });
 });

@@ -1,5 +1,6 @@
-import type { Plan } from '#modules/catalog/domain/entities/plan.ts';
+import { Plan } from '#modules/catalog/domain/entities/plan.ts';
 import type { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
+import { PlanCodeAlreadyExistsError } from '#modules/catalog/domain/errors/planCodeAlreadyExistsError.ts';
 import type { PlanRepository } from '#modules/catalog/domain/repositories/planRepository.ts';
 
 export class InMemoryPlanRepository implements PlanRepository {
@@ -8,21 +9,47 @@ export class InMemoryPlanRepository implements PlanRepository {
     async findById(id: string): Promise<Plan | null> {
         const plan = this.plans.get(id);
 
-        return plan || null;
+        return plan ? this.copy(plan) : null;
     }
 
     async findByCode(code: PlanCode): Promise<Plan | null> {
         const plan = Array.from(this.plans.values()).find((plan) => plan.code === code);
 
-        return plan || null;
+        return plan ? this.copy(plan) : null;
     }
 
     async save(plan: Plan): Promise<void> {
-        const existingPlan = await this.findById(plan.id);
-        if (existingPlan) {
-            throw new Error(`A plan with id ${plan.id} already exists`);
+        const existing = this.plans.get(plan.id);
+
+        if (existing) {
+            this.plans.set(
+                plan.id,
+                new Plan({
+                    id: existing.id,
+                    code: existing.code,
+                    name: existing.name,
+                    isActive: plan.isActive,
+                }),
+            );
+
+            return;
         }
 
-        this.plans.set(plan.id, plan);
+        const duplicateCode = Array.from(this.plans.values()).some((existing) => existing.code === plan.code);
+
+        if (duplicateCode) {
+            throw new PlanCodeAlreadyExistsError(plan.code);
+        }
+
+        this.plans.set(plan.id, this.copy(plan));
+    }
+
+    private copy(plan: Plan): Plan {
+        return new Plan({
+            id: plan.id,
+            code: plan.code,
+            name: plan.name,
+            isActive: plan.isActive,
+        });
     }
 }

@@ -1,4 +1,4 @@
-import type { Plan } from '#modules/catalog/domain/entities/plan.ts';
+import { MAX_PLAN_NAME_LENGTH, type Plan } from '#modules/catalog/domain/entities/plan.ts';
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 
 export interface CreatePlanRequestDto {
@@ -26,8 +26,12 @@ export function parseCreatePlanRequest(body: unknown): CreatePlanRequestDto {
         throw new Error('Plan name cannot be blank');
     }
 
-    if (Array.from(body.name).length > 255) {
-        throw new Error('Plan name cannot exceed 255 characters');
+    if (Array.from(body.name).length > MAX_PLAN_NAME_LENGTH) {
+        throw new Error(`Plan name cannot exceed ${MAX_PLAN_NAME_LENGTH} characters`);
+    }
+
+    if (body.name.includes('\u0000')) {
+        throw new Error('Plan name cannot contain null characters');
     }
 
     const code = Object.values(PlanCode).find((value) => 'code' in body && value === body.code);

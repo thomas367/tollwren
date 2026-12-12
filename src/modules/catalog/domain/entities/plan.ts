@@ -7,6 +7,8 @@ export interface PlanProps {
     isActive: boolean;
 }
 
+export const MAX_PLAN_NAME_LENGTH = 255;
+
 export class Plan {
     private readonly _id: string;
     private readonly _code: PlanCode;
@@ -22,6 +24,14 @@ export class Plan {
 
         if (!name) {
             throw new Error('Plan name cannot be empty');
+        }
+
+        if (Array.from(props.name).length > MAX_PLAN_NAME_LENGTH) {
+            throw new Error(`Plan name cannot exceed ${MAX_PLAN_NAME_LENGTH} characters`);
+        }
+
+        if (props.name.includes('\u0000')) {
+            throw new Error('Plan name cannot contain null characters');
         }
 
         if (!Object.values(PlanCode).includes(props.code)) {
