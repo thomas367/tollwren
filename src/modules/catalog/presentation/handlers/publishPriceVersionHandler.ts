@@ -5,6 +5,7 @@ import type { RequestHandler } from 'express';
 import type { PublishPriceVersion } from '#modules/catalog/application/useCases/publishPriceVersion.ts';
 import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
 import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
+import { PriceVersionConflictError } from '#modules/catalog/domain/errors/priceVersionConflictError.ts';
 import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 import {
     parsePublishPriceVersionRequest,
@@ -49,6 +50,10 @@ export function publishPriceVersionHandler(
             }
             if (error instanceof FreePlanPriceError) {
                 res.status(400).json({ error: error.message });
+                return;
+            }
+            if (error instanceof PriceVersionConflictError) {
+                res.status(409).json({ error: error.message });
                 return;
             }
             next(error);

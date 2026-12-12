@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 
 import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
 import type { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { PriceVersionConflictError } from '#modules/catalog/domain/errors/priceVersionConflictError.ts';
 import type { PriceVersionRepository } from '#modules/catalog/domain/repositories/priceVersionRepository.ts';
 import { type Currency, Money } from '#modules/catalog/domain/valueObjects/money.ts';
 
@@ -54,18 +55,32 @@ export class PostgresPriceVersionRepository implements PriceVersionRepository {
 
     async save(priceVersion: PriceVersion): Promise<void> {
         const query = `
-            INSERT INTO price_versions (id, plan_id, version, interval, amount_minor, currency)
-            VALUES ($1, $2, $3, $4, $5, $6)
-        `;
+        INSERT INTO price_versions (id, plan_id, version, interval, amount_minor, currency)
+        VALUES ($1, $2, $3, $4, $5, $6)
+    `;
 
-        await this.pool.query(query, [
-            priceVersion.id,
-            priceVersion.planId,
-            priceVersion.version,
-            priceVersion.interval,
-            priceVersion.price.amountMinor,
-            priceVersion.price.currency,
-        ]);
+        try {
+            await this.pool.query(query, [
+                priceVersion.id,
+                priceVersion.planId,
+                priceVersion.version,
+                priceVersion.interval,
+                priceVersion.price.amountMinor,
+                priceVersion.price.currency,
+            ]);
+        } catch (error) {
+            if (
+                error instanceof Error &&
+                'code' in error &&
+                error.code === '23505' &&
+                'constraint' in error &&
+                error.constraint === 'price_versions_plan_id_interval_currency_version_key'
+            ) {
+                throw new PriceVersionConflictError();
+            }
+
+            throw error;
+        }
     }
 
     private toDomain(row: PriceVersionRow): PriceVersion {

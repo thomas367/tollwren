@@ -79,5 +79,16 @@ export const publishPriceVersionOperation = {
                 },
             },
         },
+        '409': {
+            description: 'Price version publishing conflict after exhausting retry attempts.',
+            content: {
+                'application/json': {
+                    schema: { $ref: '#/components/schemas/ErrorResponse' },
+                    example: {
+                        error: 'Price version already exists for this pricing sequence',
+                    },
+                },
+            },
+        },
     },
 };

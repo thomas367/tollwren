@@ -4,6 +4,7 @@ import request from 'supertest';
 
 import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
+import { PriceVersionConflictError } from '#modules/catalog/domain/errors/priceVersionConflictError.ts';
 import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 import { createCatalogRouter } from '#modules/catalog/presentation/routes/catalogRouter.ts';
 
@@ -80,5 +81,19 @@ describe('POST /plans/:planId/priceVersions', () => {
             .expect(400);
 
         expect(execute).not.toHaveBeenCalled();
+    });
+
+    it('returns 409 when price version publishing retries are exhausted', async () => {
+        const { app, execute } = setup();
+
+        execute.mockRejectedValueOnce(new PriceVersionConflictError());
+
+        const response = await request(app).post(`/plans/${planId}/priceVersions`).send(body).expect(409);
+
+        expect(response.body).toEqual({
+            error: 'Price version already exists for this pricing sequence',
+        });
+
+        expect(execute).toHaveBeenCalledTimes(1);
     });
 });

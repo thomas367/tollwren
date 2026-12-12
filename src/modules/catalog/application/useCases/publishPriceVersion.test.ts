@@ -6,6 +6,7 @@ import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.t
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
 import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
+import { PriceVersionConflictError } from '#modules/catalog/domain/errors/priceVersionConflictError.ts';
 import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
 import { InMemoryPlanRepository } from '#test/helpers/repositories/inMemoryPlanRepository.ts';
 import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
@@ -262,5 +263,70 @@ describe('PublishPriceVersion', () => {
 
         await expect(publishPriceVersionUseCase.execute(input)).rejects.toThrow(FreePlanPriceError);
         expect(await priceVersionRepository.findById(input.id)).toBeNull();
+    });
+
+    it('should publish concurrent prices with distinct version numbers', async () => {
+        const { plan, priceVersionRepository, publishPriceVersionUseCase } = await setup();
+
+        const [first, second] = await Promise.all([
+            publishPriceVersionUseCase.execute({
+                id: 'price-version-1',
+                planId: plan.id,
+                interval: BillingInterval.MONTHLY,
+                price: new Money({ amountMinor: 1000, currency: 'EUR' }),
+            }),
+            publishPriceVersionUseCase.execute({
+                id: 'price-version-2',
+                planId: plan.id,
+                interval: BillingInterval.MONTHLY,
+                price: new Money({ amountMinor: 1500, currency: 'EUR' }),
+            }),
+        ]);
+
+        expect([first.version, second.version].sort((a, b) => a - b)).toEqual([1, 2]);
+
+        expect(await priceVersionRepository.findById(first.id)).toEqual(first);
+        expect(await priceVersionRepository.findById(second.id)).toEqual(second);
+    });
+
+    it('should retrieve the latest version again after a conflict', async () => {
+        const { plan, priceVersionRepository, publishPriceVersionUseCase } = await setup();
+
+        const findLatest = jest.spyOn(priceVersionRepository, 'findLatestVersion');
+
+        const save = jest.spyOn(priceVersionRepository, 'save').mockRejectedValueOnce(new PriceVersionConflictError());
+
+        const result = await publishPriceVersionUseCase.execute({
+            id: 'price-version-1',
+            planId: plan.id,
+            interval: BillingInterval.MONTHLY,
+            price: new Money({ amountMinor: 1000, currency: 'EUR' }),
+        });
+
+        expect(findLatest).toHaveBeenCalledTimes(2);
+        expect(save).toHaveBeenCalledTimes(2);
+        expect(result.version).toBe(1);
+        expect(await priceVersionRepository.findById(result.id)).toEqual(result);
+    });
+
+    it('should throw PriceVersionConflictError after three failed attempts', async () => {
+        const { plan, priceVersionRepository, publishPriceVersionUseCase } = await setup();
+
+        const findLatest = jest.spyOn(priceVersionRepository, 'findLatestVersion');
+
+        const save = jest.spyOn(priceVersionRepository, 'save').mockRejectedValue(new PriceVersionConflictError());
+
+        await expect(
+            publishPriceVersionUseCase.execute({
+                id: 'price-version-1',
+                planId: plan.id,
+                interval: BillingInterval.MONTHLY,
+                price: new Money({ amountMinor: 1000, currency: 'EUR' }),
+            }),
+        ).rejects.toThrow(PriceVersionConflictError);
+
+        expect(findLatest).toHaveBeenCalledTimes(3);
+        expect(save).toHaveBeenCalledTimes(3);
+        expect(await priceVersionRepository.findById('price-version-1')).toBeNull();
     });
 });

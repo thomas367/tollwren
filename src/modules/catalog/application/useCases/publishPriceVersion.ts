@@ -3,6 +3,7 @@ import type { BillingInterval } from '#modules/catalog/domain/enums/billingInter
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
 import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPriceError.ts';
 import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
+import { PriceVersionConflictError } from '#modules/catalog/domain/errors/priceVersionConflictError.ts';
 import type { PlanRepository } from '#modules/catalog/domain/repositories/planRepository.ts';
 import type { PriceVersionRepository } from '#modules/catalog/domain/repositories/priceVersionRepository.ts';
 import type { Money } from '#modules/catalog/domain/valueObjects/money.ts';
@@ -13,6 +14,8 @@ export interface PublishPriceVersionInput {
     interval: BillingInterval;
     price: Money;
 }
+
+const MAX_PUBLISH_ATTEMPTS = 3;
 
 export class PublishPriceVersion {
     private readonly planRepository: PlanRepository;
@@ -33,23 +36,32 @@ export class PublishPriceVersion {
             throw new FreePlanPriceError();
         }
 
-        const latestVersion = await this.priceVersionRepository.findLatestVersion(
-            input.planId,
-            input.interval,
-            input.price.currency,
-        );
-        const newVersionNumber = latestVersion ? latestVersion.version + 1 : 1;
+        for (let attempt = 1; attempt <= MAX_PUBLISH_ATTEMPTS; attempt++) {
+            const latestVersion = await this.priceVersionRepository.findLatestVersion(
+                input.planId,
+                input.interval,
+                input.price.currency,
+            );
 
-        const newPriceVersion = new PriceVersion({
-            id: input.id,
-            planId: input.planId,
-            version: newVersionNumber,
-            interval: input.interval,
-            price: input.price,
-        });
+            const newPriceVersion = new PriceVersion({
+                id: input.id,
+                planId: input.planId,
+                version: latestVersion ? latestVersion.version + 1 : 1,
+                interval: input.interval,
+                price: input.price,
+            });
 
-        await this.priceVersionRepository.save(newPriceVersion);
+            try {
+                await this.priceVersionRepository.save(newPriceVersion);
 
-        return newPriceVersion;
+                return newPriceVersion;
+            } catch (error) {
+                if (!(error instanceof PriceVersionConflictError) || attempt === MAX_PUBLISH_ATTEMPTS) {
+                    throw error;
+                }
+            }
+        }
+
+        throw new PriceVersionConflictError();
     }
 }
