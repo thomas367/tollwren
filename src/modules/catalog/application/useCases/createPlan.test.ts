@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { CreatePlan } from '#modules/catalog/application/useCases/createPlan.ts';
 import { PlanCode } from '#modules/catalog/domain/enums/planCode.ts';
-import { InMemoryPlanRepository } from '#test/helpers/repositories/inMemoryPlanRepository.ts';
+import { InMemoryPlanRepository } from '#test/helpers/catalog/inMemoryPlanRepository.ts';
 
 describe('CreatePlan', () => {
     it('should create a valid new plan successfully', async () => {

@@ -7,7 +7,7 @@ import {
 import { PriceVersion } from '#modules/catalog/domain/entities/priceVersion.ts';
 import { BillingInterval } from '#modules/catalog/domain/enums/billingInterval.ts';
 import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
-import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
+import { InMemoryPriceVersionRepository } from '#test/helpers/catalog/inMemoryPriceVersionRepository.ts';
 
 const setup = () => {
     const priceVersionRepository = new InMemoryPriceVersionRepository();

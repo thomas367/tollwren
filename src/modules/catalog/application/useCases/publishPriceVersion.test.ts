@@ -8,8 +8,8 @@ import { FreePlanPriceError } from '#modules/catalog/domain/errors/freePlanPrice
 import { PlanNotFoundError } from '#modules/catalog/domain/errors/planNotFoundError.ts';
 import { PriceVersionConflictError } from '#modules/catalog/domain/errors/priceVersionConflictError.ts';
 import { Money } from '#modules/catalog/domain/valueObjects/money.ts';
-import { InMemoryPlanRepository } from '#test/helpers/repositories/inMemoryPlanRepository.ts';
-import { InMemoryPriceVersionRepository } from '#test/helpers/repositories/inMemoryPriceVersionRepository.ts';
+import { InMemoryPlanRepository } from '#test/helpers/catalog/inMemoryPlanRepository.ts';
+import { InMemoryPriceVersionRepository } from '#test/helpers/catalog/inMemoryPriceVersionRepository.ts';
 
 const setup = async (isActive = true, code: PlanCode = PlanCode.PRO) => {
     const planRepository = new InMemoryPlanRepository();
