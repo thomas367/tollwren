@@ -4,6 +4,8 @@ import { CURRENCIES, MAX_AMOUNT_MINOR } from '#modules/catalog/domain/valueObjec
 import { createPlanOperation } from '#modules/catalog/presentation/routes/createPlan.docs.ts';
 import { getLatestPriceVersionOperation } from '#modules/catalog/presentation/routes/getLatestPriceVersion.docs.ts';
 import { publishPriceVersionOperation } from '#modules/catalog/presentation/routes/publishPriceVersion.docs.ts';
+import { UserRole } from '#modules/identity/domain/enums/userRole.ts';
+import { registerUserOperation } from '#modules/identity/presentation/routes/registerUser.docs.ts';
 
 const planCode = {
     type: 'string',
@@ -54,6 +56,9 @@ export const openapi = {
         },
         '/plans/{planId}/priceVersions/latest': {
             get: getLatestPriceVersionOperation,
+        },
+        '/auth/register': {
+            post: registerUserOperation,
         },
     },
     components: {
@@ -128,6 +133,59 @@ export const openapi = {
                         },
                     },
                 ],
+            },
+            RegisterUserRequest: {
+                type: 'object',
+                required: ['email', 'password'],
+                properties: {
+                    email: {
+                        type: 'string',
+                        format: 'email',
+                        description:
+                            'Trimmed and lowercased before validation. Maximum 254 characters after normalization.',
+                        example: 'thomas@example.com',
+                    },
+                    password: {
+                        type: 'string',
+                        format: 'password',
+                        writeOnly: true,
+                        minLength: 8,
+                        maxLength: 32,
+                        pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9])[!-~]+$',
+                        description:
+                            'Printable ASCII without spaces. Include at least one lowercase letter, ' +
+                            'one uppercase letter, one digit and one special character.',
+                        example: 'Tollwren1!',
+                    },
+                },
+            },
+            RegisterUserResponse: {
+                type: 'object',
+                required: ['id', 'email', 'role', 'isActive'],
+                additionalProperties: false,
+                properties: {
+                    id: {
+                        type: 'string',
+                        format: 'uuid',
+                        example: '550e8400-e29b-41d4-a716-446655440000',
+                    },
+                    email: {
+                        type: 'string',
+                        format: 'email',
+                        maxLength: 254,
+                        example: 'thomas@example.com',
+                    },
+                    role: {
+                        type: 'string',
+                        enum: [UserRole.USER],
+                        example: UserRole.USER,
+                    },
+                    isActive: {
+                        type: 'boolean',
+                        enum: [true],
+                        example: true,
+                    },
+                },
             },
             ErrorResponse: {
                 type: 'object',
