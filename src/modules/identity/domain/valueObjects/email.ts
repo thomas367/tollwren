@@ -1,3 +1,5 @@
+import { InvalidEmailError } from '#modules/identity/domain/errors/invalidEmailError.ts';
+
 const MAX_EMAIL_LENGTH = 254;
 
 export class Email {
@@ -20,15 +22,19 @@ export class Email {
 
     private validateEmail(email: string): void {
         if (!email) {
-            throw new Error('Email cannot be empty');
+            throw new InvalidEmailError('Email cannot be empty');
         }
 
         if (email.length > MAX_EMAIL_LENGTH) {
-            throw new Error('Email exceeds the maximum allowed length');
+            throw new InvalidEmailError('Email exceeds the maximum allowed length');
         }
 
-        if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) {
-            throw new Error('Invalid email format');
+        if (email.includes('\u0000')) {
+            throw new InvalidEmailError('Email cannot contain null characters');
+        }
+
+        if (!/^[^\s@.]+(?:\.[^\s@.]+)*@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) {
+            throw new InvalidEmailError('Invalid email format');
         }
     }
 }

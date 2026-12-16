@@ -49,6 +49,7 @@ describe('Email', () => {
         '@example.com',
         'thomas@@example.com',
         'thomas@example@com',
+        'thomas..test@example.com',
         'thomas@example',
         'thomas@.com',
         'thomas@example.',
