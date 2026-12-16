@@ -34,7 +34,7 @@ export class PostgresUserRepository implements UserRepository {
     }
 
     async findByEmail(email: Email): Promise<User | null> {
-        const result = await this.pool.query<UserRow>('SELECT * FROM plans WHERE email = $1', [email]);
+        const result = await this.pool.query<UserRow>('SELECT * FROM users WHERE email = $1', [email.email]);
 
         if (result.rows.length === 0) {
             return null;
@@ -50,11 +50,13 @@ export class PostgresUserRepository implements UserRepository {
                         INSERT INTO users (id, email, password_hash, role, is_active)
                         VALUES ($1, $2, $3, $4, $5)
                         ON CONFLICT (id) DO UPDATE
-                        SET is_active = EXCLUDED.is_active
+                        SET password_hash = EXCLUDED.password_hash,
+                        is_active = EXCLUDED.is_active,
+                        updated_at = NOW()
                     `;
 
         try {
-            await this.pool.query(query, [user.id, user.email, user.passwordHash, user.role, user.isActive]);
+            await this.pool.query(query, [user.id, user.email.email, user.passwordHash, user.role, user.isActive]);
         } catch (error) {
             if (error instanceof DatabaseError && error.code === '23505' && error.constraint === 'users_email_unique') {
                 throw new EmailAlreadyExistsError();
