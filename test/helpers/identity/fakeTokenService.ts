@@ -3,6 +3,7 @@ import type {
     AccessTokenResult,
     TokenService,
 } from '#modules/identity/application/ports/tokenService.ts';
+import { InvalidAccessTokenError } from '#modules/identity/domain/errors/invalidAccessTokenError.ts';
 
 export class FakeTokenService implements TokenService {
     private readonly tokens = new Map<string, AccessTokenPayload>();
@@ -22,7 +23,7 @@ export class FakeTokenService implements TokenService {
         const payload = this.tokens.get(token);
 
         if (!payload) {
-            throw new Error('Invalid access token');
+            throw new InvalidAccessTokenError();
         }
 
         return payload;
