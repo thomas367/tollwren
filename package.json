@@ -28,6 +28,7 @@
         "check": "npm run typecheck && npm run lint && npm run prettier",
         "test": "jest",
         "test:watch": "jest --watchAll",
+        "test:coverage": "jest --coverage",
         "db:migrate": "node --env-file=.env scripts/migrate.js"
     },
     "devDependencies": {
