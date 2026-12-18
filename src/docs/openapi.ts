@@ -5,6 +5,7 @@ import { createPlanOperation } from '#modules/catalog/presentation/routes/create
 import { getLatestPriceVersionOperation } from '#modules/catalog/presentation/routes/getLatestPriceVersion.docs.ts';
 import { publishPriceVersionOperation } from '#modules/catalog/presentation/routes/publishPriceVersion.docs.ts';
 import { UserRole } from '#modules/identity/domain/enums/userRole.ts';
+import { loginUserOperation } from '#modules/identity/presentation/routes/loginUser.docs.ts';
 import { registerUserOperation } from '#modules/identity/presentation/routes/registerUser.docs.ts';
 
 const planCode = {
@@ -59,6 +60,9 @@ export const openapi = {
         },
         '/auth/register': {
             post: registerUserOperation,
+        },
+        '/auth/login': {
+            post: loginUserOperation,
         },
     },
     components: {
@@ -184,6 +188,49 @@ export const openapi = {
                         type: 'boolean',
                         enum: [true],
                         example: true,
+                    },
+                },
+            },
+            LoginUserRequest: {
+                type: 'object',
+                required: ['email', 'password'],
+                properties: {
+                    email: {
+                        type: 'string',
+                        format: 'email',
+                        description: 'Registered email address. Trimmed and lowercased before authentication.',
+                        example: 'thomas@example.com',
+                    },
+                    password: {
+                        type: 'string',
+                        format: 'password',
+                        writeOnly: true,
+                        minLength: 1,
+                        description: 'Existing account password. Passed unchanged to password verification.',
+                        example: 'Tollwren1!',
+                    },
+                },
+            },
+            LoginUserResponse: {
+                type: 'object',
+                required: ['accessToken', 'tokenType', 'expiresInSeconds'],
+                additionalProperties: false,
+                properties: {
+                    accessToken: {
+                        type: 'string',
+                        description: 'Signed JWT access token for authenticated requests.',
+                        example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature',
+                    },
+                    tokenType: {
+                        type: 'string',
+                        enum: ['Bearer'],
+                        example: 'Bearer',
+                    },
+                    expiresInSeconds: {
+                        type: 'integer',
+                        minimum: 1,
+                        description: 'Access token lifetime in seconds.',
+                        example: 900,
                     },
                 },
             },
