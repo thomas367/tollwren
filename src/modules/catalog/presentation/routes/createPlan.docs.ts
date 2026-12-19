@@ -2,7 +2,8 @@ export const createPlanOperation = {
     tags: ['Catalog'],
     operationId: 'createPlan',
     summary: 'Create a subscription plan',
-    description: 'Creates an active plan with a server-generated ID.',
+    description: 'Creates an active plan with a server-generated ID. Requires the ADMIN role.',
+    security: [{ bearerAuth: [] }],
     requestBody: {
         required: true,
         content: {
@@ -28,6 +29,12 @@ export const createPlanOperation = {
                     example: { error: 'Invalid plan code' },
                 },
             },
+        },
+        '401': {
+            $ref: '#/components/responses/UnauthorizedError',
+        },
+        '403': {
+            $ref: '#/components/responses/ForbiddenError',
         },
         '409': {
             description: 'Plan code already exists',

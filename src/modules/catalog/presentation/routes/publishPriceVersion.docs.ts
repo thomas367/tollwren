@@ -4,7 +4,9 @@ export const publishPriceVersionOperation = {
     summary: 'Publish a price version for a plan',
     description:
         'Creates an immutable price version. Version numbers start at 1 and increase independently ' +
-        'for each combination of plan, billing interval, and currency. A Free plan must have a price of zero.',
+        'for each combination of plan, billing interval, and currency. A Free plan must have a price of zero. ' +
+        'Requires the ADMIN role.',
+    security: [{ bearerAuth: [] }],
     parameters: [
         {
             name: 'planId',
@@ -67,6 +69,12 @@ export const publishPriceVersionOperation = {
                     },
                 },
             },
+        },
+        '401': {
+            $ref: '#/components/responses/UnauthorizedError',
+        },
+        '403': {
+            $ref: '#/components/responses/ForbiddenError',
         },
         '404': {
             description: 'The plan ID is valid, but the plan does not exist.',

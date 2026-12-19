@@ -6,6 +6,7 @@ export const getLatestPriceVersionOperation = {
     operationId: 'getLatestPriceVersion',
     summary: 'Get the latest published price for a plan',
     description: 'Returns the highest published version for the requested plan, billing interval, and currency.',
+    security: [],
     parameters: [
         {
             name: 'planId',

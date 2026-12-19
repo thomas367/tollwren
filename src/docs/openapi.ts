@@ -74,6 +74,43 @@ export const openapi = {
                 description: 'Enter the access token obtained from POST /auth/login without the Bearer prefix.',
             },
         },
+        responses: {
+            UnauthorizedError: {
+                description: 'Access token is missing, invalid or expired.',
+                headers: {
+                    'WWW-Authenticate': {
+                        description: 'Authentication scheme required to access this resource.',
+                        schema: {
+                            type: 'string',
+                            example: 'Bearer realm="tollwren"',
+                        },
+                    },
+                },
+                content: {
+                    'application/json': {
+                        schema: {
+                            $ref: '#/components/schemas/ErrorResponse',
+                        },
+                        example: {
+                            error: 'Invalid or expired access token',
+                        },
+                    },
+                },
+            },
+            ForbiddenError: {
+                description: 'The authenticated user does not have permission to access this resource.',
+                content: {
+                    'application/json': {
+                        schema: {
+                            $ref: '#/components/schemas/ErrorResponse',
+                        },
+                        example: {
+                            error: 'Forbidden',
+                        },
+                    },
+                },
+            },
+        },
         schemas: {
             CreatePlanRequest: {
                 type: 'object',
