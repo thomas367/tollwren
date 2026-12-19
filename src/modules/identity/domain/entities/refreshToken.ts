@@ -1,3 +1,5 @@
+import { RefreshTokenReuseError } from '#modules/identity/domain/errors/refreshTokenReuseError.ts';
+
 export interface RefreshTokenProps {
     id: string;
     userId: string;
@@ -90,7 +92,7 @@ export class RefreshToken {
         }
 
         if (this.isUsed()) {
-            throw new Error('Refresh token has already been used');
+            throw new RefreshTokenReuseError();
         }
 
         if (this.isRevoked()) {

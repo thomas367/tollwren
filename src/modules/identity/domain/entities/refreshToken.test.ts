@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { RefreshToken, type RefreshTokenProps } from '#modules/identity/domain/entities/refreshToken.ts';
+import { RefreshTokenReuseError } from '#modules/identity/domain/errors/refreshTokenReuseError.ts';
 
 const TOKEN_ID = '550e8400-e29b-41d4-a716-446655440000';
 const USER_ID = '680e8400-e29b-41d4-a716-446655440001';
@@ -383,7 +384,7 @@ describe('RefreshToken', () => {
 
             token.consume(USED_AT);
 
-            expect(() => token.consume(REVOKED_AT)).toThrow('Refresh token has already been used');
+            expect(() => token.consume(REVOKED_AT)).toThrow(RefreshTokenReuseError);
             expect(token.usedAt).toEqual(USED_AT);
         });
 
