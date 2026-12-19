@@ -16,6 +16,7 @@ const validInput = {
 const tokenResult = {
     accessToken: 'test-access-token',
     expiresInSeconds: 600,
+    refreshToken: 'test-refresh-token',
 };
 
 function setup() {
@@ -67,9 +68,15 @@ describe('POST /auth/login', () => {
 
         expect(response.status).toBe(200);
         expect(response.body).toEqual({
-            ...tokenResult,
+            accessToken: tokenResult.accessToken,
             tokenType: 'Bearer',
+            expiresInSeconds: tokenResult.expiresInSeconds,
         });
+
+        expect(response.body).not.toHaveProperty('refreshToken');
+        expect(response.body).not.toHaveProperty('password');
+        expect(response.body).not.toHaveProperty('passwordHash');
+        expect(response.body).not.toHaveProperty('email');
     });
 
     it('passes only email and password to LoginUser', async () => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { LoginUser, type LoginUserInput } from '#modules/identity/application/useCases/loginUser.ts';
 import { User } from '#modules/identity/domain/entities/user.ts';
@@ -7,13 +7,20 @@ import { InvalidCredentialsError } from '#modules/identity/domain/errors/invalid
 import { InvalidEmailError } from '#modules/identity/domain/errors/invalidEmailError.ts';
 import { Email } from '#modules/identity/domain/valueObjects/email.ts';
 import { FakePasswordHasher } from '#test/helpers/identity/fakePasswordHasher.ts';
+import { FakeRefreshTokenService } from '#test/helpers/identity/fakeRefreshTokenService.ts';
 import { FakeTokenService } from '#test/helpers/identity/fakeTokenService.ts';
+import { InMemoryRefreshTokenRepository } from '#test/helpers/identity/inMemoryRefreshTokenRepository.ts';
 import { InMemoryUserRepository } from '#test/helpers/identity/inMemoryUserRepository.ts';
+
+const NOW = new Date('2026-12-19T12:00:00.000Z');
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 describe('LoginUser', () => {
     let userRepository: InMemoryUserRepository;
     let passwordHasher: FakePasswordHasher;
     let tokenService: FakeTokenService;
+    let refreshTokenService: FakeRefreshTokenService;
+    let refreshTokenRepository: InMemoryRefreshTokenRepository;
     let loginUser: LoginUser;
 
     let input: LoginUserInput;
@@ -21,13 +28,25 @@ describe('LoginUser', () => {
     let dummyPasswordHash: string;
 
     beforeEach(async () => {
+        jest.useFakeTimers();
+        jest.setSystemTime(NOW);
+
         userRepository = new InMemoryUserRepository();
         passwordHasher = new FakePasswordHasher();
         tokenService = new FakeTokenService();
+        refreshTokenService = new FakeRefreshTokenService();
+        refreshTokenRepository = new InMemoryRefreshTokenRepository();
 
         dummyPasswordHash = await passwordHasher.hash('DummyPassword1!');
 
-        loginUser = new LoginUser(userRepository, passwordHasher, tokenService, dummyPasswordHash);
+        loginUser = new LoginUser(
+            userRepository,
+            passwordHasher,
+            tokenService,
+            dummyPasswordHash,
+            refreshTokenService,
+            refreshTokenRepository,
+        );
 
         input = {
             email: 'thomas@example.com',
@@ -45,6 +64,11 @@ describe('LoginUser', () => {
         await userRepository.save(user);
     });
 
+    afterEach(() => {
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+
     describe('Successful authentication', () => {
         it('should authenticate a user with valid credentials', async () => {
             const result = await loginUser.execute(input);
@@ -52,6 +76,7 @@ describe('LoginUser', () => {
             expect(result).toStrictEqual({
                 accessToken: 'fake-token-1',
                 expiresInSeconds: 900,
+                refreshToken: 'fake-refresh-token-1',
             });
         });
 
@@ -62,6 +87,7 @@ describe('LoginUser', () => {
             });
 
             expect(result.accessToken).toBe('fake-token-1');
+            expect(result.refreshToken).toBe('fake-refresh-token-1');
         });
 
         it('should verify the password against the stored password hash', async () => {
@@ -120,6 +146,7 @@ describe('LoginUser', () => {
             expect(result).toStrictEqual({
                 accessToken: 'custom-token',
                 expiresInSeconds: 1800,
+                refreshToken: 'fake-refresh-token-1',
             });
         });
 
@@ -129,6 +156,8 @@ describe('LoginUser', () => {
             expect(result).not.toHaveProperty('password');
             expect(result).not.toHaveProperty('passwordHash');
             expect(result).not.toHaveProperty('email');
+            expect(result).not.toHaveProperty('tokenHash');
+            expect(result).not.toHaveProperty('sessionId');
         });
 
         it('should authenticate an existing user without enforcing the registration password policy', async () => {
@@ -144,6 +173,7 @@ describe('LoginUser', () => {
             });
 
             expect(result.accessToken).toBe('fake-token-1');
+            expect(result.refreshToken).toBe('fake-refresh-token-1');
         });
 
         it('should not modify the user during authentication', async () => {
@@ -155,9 +185,149 @@ describe('LoginUser', () => {
         });
     });
 
+    describe('Refresh token issuance', () => {
+        it('should generate exactly one refresh token during login', async () => {
+            const generateSpy = jest.spyOn(refreshTokenService, 'generate');
+
+            await loginUser.execute(input);
+
+            expect(generateSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should hash the generated refresh token', async () => {
+            const hashSpy = jest.spyOn(refreshTokenService, 'hash');
+
+            const result = await loginUser.execute(input);
+
+            expect(hashSpy).toHaveBeenCalledTimes(1);
+            expect(hashSpy).toHaveBeenCalledWith(result.refreshToken);
+        });
+
+        it('should persist exactly one refresh token', async () => {
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
+
+            await loginUser.execute(input);
+
+            expect(saveSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should persist the hashed refresh token and return the raw token', async () => {
+            const result = await loginUser.execute(input);
+
+            const tokenHash = refreshTokenService.hash(result.refreshToken);
+            const saved = await refreshTokenRepository.findByTokenHash(tokenHash);
+
+            expect(result.refreshToken).toBe('fake-refresh-token-1');
+            expect(saved).not.toBeNull();
+            expect(saved?.tokenHash).toBe(tokenHash);
+            expect(saved?.tokenHash).not.toBe(result.refreshToken);
+
+            const rawTokenLookup = await refreshTokenRepository.findByTokenHash(result.refreshToken);
+
+            expect(rawTokenLookup).toBeNull();
+        });
+
+        it('should associate the refresh token with the authenticated user', async () => {
+            const result = await loginUser.execute(input);
+
+            const tokenHash = refreshTokenService.hash(result.refreshToken);
+            const saved = await refreshTokenRepository.findByTokenHash(tokenHash);
+
+            expect(saved?.userId).toBe(user.id);
+        });
+
+        it('should generate independent UUIDs for the token and session', async () => {
+            const result = await loginUser.execute(input);
+
+            const tokenHash = refreshTokenService.hash(result.refreshToken);
+            const saved = await refreshTokenRepository.findByTokenHash(tokenHash);
+
+            expect(saved?.id).toMatch(UUID_REGEX);
+            expect(saved?.sessionId).toMatch(UUID_REGEX);
+            expect(saved?.id).not.toBe(saved?.sessionId);
+            expect(saved?.id).not.toBe(user.id);
+            expect(saved?.sessionId).not.toBe(user.id);
+        });
+
+        it('should create an active, unused and unrevoked refresh token', async () => {
+            const result = await loginUser.execute(input);
+
+            const tokenHash = refreshTokenService.hash(result.refreshToken);
+            const saved = await refreshTokenRepository.findByTokenHash(tokenHash);
+
+            expect(saved?.isActive(NOW)).toBe(true);
+            expect(saved?.isUsed()).toBe(false);
+            expect(saved?.isRevoked()).toBe(false);
+            expect(saved?.usedAt).toBeNull();
+            expect(saved?.revokedAt).toBeNull();
+        });
+
+        it('should set the creation date to the current time', async () => {
+            const result = await loginUser.execute(input);
+
+            const tokenHash = refreshTokenService.hash(result.refreshToken);
+            const saved = await refreshTokenRepository.findByTokenHash(tokenHash);
+
+            expect(saved?.createdAt).toEqual(NOW);
+        });
+
+        it('should set the expiration exactly seven days after login', async () => {
+            const result = await loginUser.execute(input);
+
+            const tokenHash = refreshTokenService.hash(result.refreshToken);
+            const saved = await refreshTokenRepository.findByTokenHash(tokenHash);
+
+            expect(saved?.expiresAt).toEqual(new Date('2026-12-26T12:00:00.000Z'));
+        });
+
+        it('should create independent sessions for consecutive logins', async () => {
+            const firstResult = await loginUser.execute(input);
+            const secondResult = await loginUser.execute(input);
+
+            const firstHash = refreshTokenService.hash(firstResult.refreshToken);
+            const secondHash = refreshTokenService.hash(secondResult.refreshToken);
+
+            const first = await refreshTokenRepository.findByTokenHash(firstHash);
+            const second = await refreshTokenRepository.findByTokenHash(secondHash);
+
+            expect(first).not.toBeNull();
+            expect(second).not.toBeNull();
+
+            expect(firstResult.refreshToken).not.toBe(secondResult.refreshToken);
+            expect(first?.id).not.toBe(second?.id);
+            expect(first?.sessionId).not.toBe(second?.sessionId);
+            expect(first?.tokenHash).not.toBe(second?.tokenHash);
+
+            expect(first?.userId).toBe(user.id);
+            expect(second?.userId).toBe(user.id);
+
+            expect(first?.isActive(NOW)).toBe(true);
+            expect(second?.isActive(NOW)).toBe(true);
+        });
+
+        it('should calculate expiration independently for each login', async () => {
+            const firstResult = await loginUser.execute(input);
+
+            jest.setSystemTime(new Date('2026-12-21T12:00:00.000Z'));
+
+            const secondResult = await loginUser.execute(input);
+
+            const firstHash = refreshTokenService.hash(firstResult.refreshToken);
+            const secondHash = refreshTokenService.hash(secondResult.refreshToken);
+
+            const first = await refreshTokenRepository.findByTokenHash(firstHash);
+            const second = await refreshTokenRepository.findByTokenHash(secondHash);
+
+            expect(first?.expiresAt).toEqual(new Date('2026-12-26T12:00:00.000Z'));
+            expect(second?.expiresAt).toEqual(new Date('2026-12-28T12:00:00.000Z'));
+        });
+    });
+
     describe('Invalid credentials', () => {
         it('should reject an unknown email', async () => {
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(
                 loginUser.execute({
@@ -167,10 +337,14 @@ describe('LoginUser', () => {
             ).rejects.toThrow(InvalidCredentialsError);
 
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
 
         it('should reject an incorrect password', async () => {
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(
                 loginUser.execute({
@@ -180,6 +354,8 @@ describe('LoginUser', () => {
             ).rejects.toThrow(InvalidCredentialsError);
 
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
 
         it('should reject a deactivated user with valid credentials', async () => {
@@ -188,10 +364,14 @@ describe('LoginUser', () => {
             await userRepository.save(user);
 
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(loginUser.execute(input)).rejects.toThrow(InvalidCredentialsError);
 
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
 
         it('should reject a deactivated user with an incorrect password', async () => {
@@ -200,6 +380,8 @@ describe('LoginUser', () => {
             await userRepository.save(user);
 
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(
                 loginUser.execute({
@@ -209,6 +391,8 @@ describe('LoginUser', () => {
             ).rejects.toThrow(InvalidCredentialsError);
 
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
 
         it('should not trim the supplied password', async () => {
@@ -231,6 +415,8 @@ describe('LoginUser', () => {
             const findSpy = jest.spyOn(userRepository, 'findByEmail');
             const verifySpy = jest.spyOn(passwordHasher, 'verify');
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(
                 loginUser.execute({
@@ -242,6 +428,8 @@ describe('LoginUser', () => {
             expect(findSpy).not.toHaveBeenCalled();
             expect(verifySpy).not.toHaveBeenCalled();
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
     });
 
@@ -263,6 +451,8 @@ describe('LoginUser', () => {
         it('should reject a missing user even when dummy password verification succeeds', async () => {
             const verifySpy = jest.spyOn(passwordHasher, 'verify').mockResolvedValueOnce(true);
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(
                 loginUser.execute({
@@ -273,6 +463,8 @@ describe('LoginUser', () => {
 
             expect(verifySpy).toHaveBeenCalledWith(input.password, dummyPasswordHash);
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
 
         it('should perform password verification even when the user is inactive', async () => {
@@ -297,11 +489,15 @@ describe('LoginUser', () => {
 
             const verifySpy = jest.spyOn(passwordHasher, 'verify');
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(loginUser.execute(input)).rejects.toBe(error);
 
             expect(verifySpy).not.toHaveBeenCalled();
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
 
         it('should propagate password verification failures', async () => {
@@ -310,16 +506,64 @@ describe('LoginUser', () => {
             jest.spyOn(passwordHasher, 'verify').mockRejectedValueOnce(error);
 
             const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
 
             await expect(loginUser.execute(input)).rejects.toBe(error);
 
             expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
         });
 
-        it('should propagate token generation failures', async () => {
+        it('should propagate access token generation failures', async () => {
             const error = new Error('Token generation failed');
 
             jest.spyOn(tokenService, 'generateAccessToken').mockRejectedValueOnce(error);
+
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
+        });
+
+        it('should propagate refresh token generation failures', async () => {
+            const error = new Error('Refresh token generation failed');
+
+            jest.spyOn(refreshTokenService, 'generate').mockImplementationOnce(() => {
+                throw error;
+            });
+
+            const hashSpy = jest.spyOn(refreshTokenService, 'hash');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(hashSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
+        });
+
+        it('should propagate refresh token hashing failures', async () => {
+            const error = new Error('Refresh token hashing failed');
+
+            jest.spyOn(refreshTokenService, 'hash').mockImplementationOnce(() => {
+                throw error;
+            });
+
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(saveSpy).not.toHaveBeenCalled();
+        });
+
+        it('should propagate refresh token persistence failures', async () => {
+            const error = new Error('Refresh token persistence failed');
+
+            jest.spyOn(refreshTokenRepository, 'save').mockRejectedValueOnce(error);
 
             await expect(loginUser.execute(input)).rejects.toBe(error);
         });
