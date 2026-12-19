@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
+import type { RequestHandler } from 'express';
 import type { Pool } from 'pg';
 
 import { LoginUser } from '#modules/identity/application/useCases/loginUser.ts';
@@ -8,10 +9,12 @@ import { loadJwtConfig } from '#modules/identity/infrastructure/config/jwtConfig
 import { PostgresUserRepository } from '#modules/identity/infrastructure/repositories/postgresUserRepository.ts';
 import { Argon2PasswordHasher } from '#modules/identity/infrastructure/security/argon2PasswordHasher.ts';
 import { JwtTokenService } from '#modules/identity/infrastructure/security/jwtTokenService.ts';
+import { createAuthenticateMiddleware } from '#modules/identity/presentation/middlewares/authenticate.ts';
 
 export async function createIdentityModule(pool: Pool): Promise<{
     registerUser: RegisterUser;
     loginUser: LoginUser;
+    authenticate: RequestHandler;
 }> {
     const userRepository = new PostgresUserRepository(pool);
 
@@ -22,6 +25,7 @@ export async function createIdentityModule(pool: Pool): Promise<{
 
     const registerUserUseCase = new RegisterUser(userRepository, passwordHasher);
     const loginUserUseCase = new LoginUser(userRepository, passwordHasher, jwtService, dummyPasswordHash);
+    const authenticate = createAuthenticateMiddleware(jwtService);
 
-    return { registerUser: registerUserUseCase, loginUser: loginUserUseCase };
+    return { registerUser: registerUserUseCase, loginUser: loginUserUseCase, authenticate };
 }
