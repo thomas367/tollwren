@@ -23,6 +23,12 @@ function setup() {
             createPlan: { execute: jest.fn<CatalogDependencies['createPlan']['execute']>() },
             getLatestPriceVersion: { execute },
             publishPriceVersion: { execute: jest.fn<CatalogDependencies['publishPriceVersion']['execute']>() },
+            authenticate: () => {
+                throw new Error('Public endpoint should not require authentication');
+            },
+            authorizeAdmin: () => {
+                throw new Error('Public endpoint should not require authorization');
+            },
         }),
     );
 

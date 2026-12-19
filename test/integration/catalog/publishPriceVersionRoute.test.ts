@@ -24,6 +24,8 @@ function setup() {
             getLatestPriceVersion: {
                 execute: jest.fn<CatalogDependencies['getLatestPriceVersion']['execute']>(),
             },
+            authenticate: (_req, _res, next) => next(),
+            authorizeAdmin: (_req, _res, next) => next(),
         }),
     );
 
