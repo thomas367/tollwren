@@ -66,6 +66,14 @@ export const openapi = {
         },
     },
     components: {
+        securitySchemes: {
+            bearerAuth: {
+                type: 'http',
+                scheme: 'bearer',
+                bearerFormat: 'JWT',
+                description: 'Enter the access token obtained from POST /auth/login without the Bearer prefix.',
+            },
+        },
         schemas: {
             CreatePlanRequest: {
                 type: 'object',
