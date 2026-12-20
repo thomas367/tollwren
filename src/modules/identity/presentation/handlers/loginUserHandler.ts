@@ -23,7 +23,7 @@ export function createLoginUserHandler(loginUser: Pick<LoginUser, 'execute'>): R
             const loginRes = await loginUser.execute(input);
             res.set('Cache-Control', 'no-store');
 
-            return res.status(200).json(toLoginUserResponse(loginRes));
+            res.status(200).json(toLoginUserResponse(loginRes));
         } catch (error) {
             if (error instanceof InvalidCredentialsError) {
                 res.status(401).json({ error: error.message });

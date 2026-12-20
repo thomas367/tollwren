@@ -25,7 +25,7 @@ export function registerUserHandler(registerUser: Pick<RegisterUser, 'execute'>)
         try {
             const user = await registerUser.execute({ id: randomUUID(), ...input });
 
-            return res.status(201).json(toRegisterUserResponse(user));
+            res.status(201).json(toRegisterUserResponse(user));
         } catch (error) {
             if (error instanceof InvalidEmailError || error instanceof InvalidPasswordError) {
                 res.status(400).json({ error: error.message });

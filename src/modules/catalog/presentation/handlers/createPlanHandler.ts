@@ -20,7 +20,7 @@ export function createPlanHandler(createPlan: Pick<CreatePlan, 'execute'>): Requ
         try {
             const plan = await createPlan.execute({ id: randomUUID(), ...input });
 
-            return res.status(201).json(toCreatePlanResponse(plan));
+            res.status(201).json(toCreatePlanResponse(plan));
         } catch (error) {
             if (error instanceof PlanCodeAlreadyExistsError) {
                 res.status(409).json({ error: error.message });
