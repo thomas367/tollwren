@@ -7,6 +7,7 @@ import { publishPriceVersionOperation } from '#modules/catalog/presentation/rout
 import { UserRole } from '#modules/identity/domain/enums/userRole.ts';
 import { loginUserOperation } from '#modules/identity/presentation/routes/loginUser.docs.ts';
 import { logoutUserOperation } from '#modules/identity/presentation/routes/logoutUser.docs.ts';
+import { refreshAccessTokenOperation } from '#modules/identity/presentation/routes/refreshAccessToken.docs.ts';
 import { registerUserOperation } from '#modules/identity/presentation/routes/registerUser.docs.ts';
 
 const planCode = {
@@ -67,6 +68,9 @@ export const openapi = {
         },
         '/auth/logout': {
             post: logoutUserOperation,
+        },
+        '/auth/refresh': {
+            post: refreshAccessTokenOperation,
         },
     },
     components: {
@@ -299,6 +303,56 @@ export const openapi = {
                             'Opaque refresh token identifying the session to revoke. ' +
                             'The token is case-sensitive and must be supplied unchanged.',
                         example: 'xK9mP2vL7qN4sR8wY1zB6cD3fG5hJ0aT9uE2iO7pQ4M',
+                    },
+                },
+            },
+            RefreshAccessTokenRequest: {
+                type: 'object',
+                required: ['refreshToken'],
+                properties: {
+                    refreshToken: {
+                        type: 'string',
+                        minLength: 1,
+                        pattern: '\\S',
+                        not: {
+                            pattern: '\\u0000',
+                        },
+                        writeOnly: true,
+                        description:
+                            'Current opaque refresh token. ' +
+                            'The token is case-sensitive and must be supplied unchanged.',
+                        example: 'xK9mP2vL7qN4sR8wY1zB6cD3fG5hJ0aT9uE2iO7pQ4M',
+                    },
+                },
+            },
+            RefreshAccessTokenResponse: {
+                type: 'object',
+                required: ['accessToken', 'tokenType', 'expiresInSeconds', 'refreshToken'],
+                additionalProperties: false,
+                properties: {
+                    accessToken: {
+                        type: 'string',
+                        description: 'New signed JWT access token for authenticated requests.',
+                        example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature',
+                    },
+                    tokenType: {
+                        type: 'string',
+                        enum: ['Bearer'],
+                        example: 'Bearer',
+                    },
+                    expiresInSeconds: {
+                        type: 'integer',
+                        minimum: 1,
+                        description: 'Access token lifetime in seconds.',
+                        example: 900,
+                    },
+                    refreshToken: {
+                        type: 'string',
+                        description:
+                            'New single-use opaque refresh token. ' +
+                            'The client must replace its previous refresh token with this value. ' +
+                            'The original session expiration remains unchanged.',
+                        example: 'pR8nK3xW7mQ2vL9sD4fG6hJ1aB5cE0tY8uI3oP7zX4A',
                     },
                 },
             },
