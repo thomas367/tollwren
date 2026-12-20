@@ -4,6 +4,7 @@ import request from 'supertest';
 
 import type { LoginUser } from '#modules/identity/application/useCases/loginUser.ts';
 import type { LogoutUser } from '#modules/identity/application/useCases/logoutUser.ts';
+import type { RefreshAccessToken } from '#modules/identity/application/useCases/refreshAccessToken.ts';
 import type { RegisterUser } from '#modules/identity/application/useCases/registerUser.ts';
 import { createIdentityRouter } from '#modules/identity/presentation/routes/identityRouter.ts';
 import { errorHandler } from '#shared/presentation/http/middlewares/errorHandler.ts';
@@ -17,10 +18,11 @@ function setup() {
     const logoutUser = { execute };
     const registerUser = { execute: jest.fn<RegisterUser['execute']>() };
     const loginUser = { execute: jest.fn<LoginUser['execute']>() };
+    const refreshAccessToken = { execute: jest.fn<RefreshAccessToken['execute']>() };
     const app = express();
 
     app.use(express.json());
-    app.use(createIdentityRouter({ registerUser, loginUser, logoutUser }));
+    app.use(createIdentityRouter({ registerUser, loginUser, logoutUser, refreshAccessToken }));
     app.use(errorHandler);
 
     return { app, execute, registerUser, loginUser };

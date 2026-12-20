@@ -5,6 +5,7 @@ import type { Pool } from 'pg';
 
 import { LoginUser } from '#modules/identity/application/useCases/loginUser.ts';
 import { LogoutUser } from '#modules/identity/application/useCases/logoutUser.ts';
+import { RefreshAccessToken } from '#modules/identity/application/useCases/refreshAccessToken.ts';
 import { RegisterUser } from '#modules/identity/application/useCases/registerUser.ts';
 import { loadJwtConfig } from '#modules/identity/infrastructure/config/jwtConfig.ts';
 import { PostgresRefreshTokenRepository } from '#modules/identity/infrastructure/repositories/postgresRefreshTokenRepository.ts';
@@ -18,6 +19,7 @@ export async function createIdentityModule(pool: Pool): Promise<{
     registerUser: RegisterUser;
     loginUser: LoginUser;
     logoutUser: LogoutUser;
+    refreshAccessToken: RefreshAccessToken;
     authenticate: RequestHandler;
 }> {
     const userRepository = new PostgresUserRepository(pool);
@@ -39,12 +41,19 @@ export async function createIdentityModule(pool: Pool): Promise<{
         refreshTokenRepository,
     );
     const logoutUserUseCase = new LogoutUser(refreshTokenService, refreshTokenRepository);
+    const refreshAccessTokenUseCase = new RefreshAccessToken(
+        userRepository,
+        jwtService,
+        refreshTokenService,
+        refreshTokenRepository,
+    );
     const authenticate = createAuthenticateMiddleware(jwtService);
 
     return {
         registerUser: registerUserUseCase,
         loginUser: loginUserUseCase,
         logoutUser: logoutUserUseCase,
+        refreshAccessToken: refreshAccessTokenUseCase,
         authenticate,
     };
 }

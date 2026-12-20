@@ -4,6 +4,7 @@ import request from 'supertest';
 
 import type { LoginUser } from '#modules/identity/application/useCases/loginUser.ts';
 import type { LogoutUser } from '#modules/identity/application/useCases/logoutUser.ts';
+import type { RefreshAccessToken } from '#modules/identity/application/useCases/refreshAccessToken.ts';
 import type { RegisterUser } from '#modules/identity/application/useCases/registerUser.ts';
 import { UserRole } from '#modules/identity/domain/enums/userRole.ts';
 import { EmailAlreadyExistsError } from '#modules/identity/domain/errors/emailAlreadyExistsError.ts';
@@ -24,10 +25,11 @@ function setup() {
     const registerUser = { execute };
     const loginUser = { execute: jest.fn<LoginUser['execute']>() };
     const logoutUser = { execute: jest.fn<LogoutUser['execute']>() };
+    const refreshAccessToken = { execute: jest.fn<RefreshAccessToken['execute']>() };
     const app = express();
 
     app.use(express.json());
-    app.use(createIdentityRouter({ registerUser, loginUser, logoutUser }));
+    app.use(createIdentityRouter({ registerUser, loginUser, logoutUser, refreshAccessToken }));
     app.use(errorHandler);
 
     return { app, execute };
