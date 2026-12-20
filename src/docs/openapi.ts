@@ -6,6 +6,7 @@ import { getLatestPriceVersionOperation } from '#modules/catalog/presentation/ro
 import { publishPriceVersionOperation } from '#modules/catalog/presentation/routes/publishPriceVersion.docs.ts';
 import { UserRole } from '#modules/identity/domain/enums/userRole.ts';
 import { loginUserOperation } from '#modules/identity/presentation/routes/loginUser.docs.ts';
+import { logoutUserOperation } from '#modules/identity/presentation/routes/logoutUser.docs.ts';
 import { registerUserOperation } from '#modules/identity/presentation/routes/registerUser.docs.ts';
 
 const planCode = {
@@ -63,6 +64,9 @@ export const openapi = {
         },
         '/auth/login': {
             post: loginUserOperation,
+        },
+        '/auth/logout': {
+            post: logoutUserOperation,
         },
     },
     components: {
@@ -276,6 +280,25 @@ export const openapi = {
                         minimum: 1,
                         description: 'Access token lifetime in seconds.',
                         example: 900,
+                    },
+                },
+            },
+            LogoutUserRequest: {
+                type: 'object',
+                required: ['refreshToken'],
+                properties: {
+                    refreshToken: {
+                        type: 'string',
+                        minLength: 1,
+                        pattern: '\\S',
+                        not: {
+                            pattern: '\\u0000',
+                        },
+                        writeOnly: true,
+                        description:
+                            'Opaque refresh token identifying the session to revoke. ' +
+                            'The token is case-sensitive and must be supplied unchanged.',
+                        example: 'xK9mP2vL7qN4sR8wY1zB6cD3fG5hJ0aT9uE2iO7pQ4M',
                     },
                 },
             },
