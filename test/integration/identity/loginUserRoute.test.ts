@@ -3,6 +3,7 @@ import express from 'express';
 import request from 'supertest';
 
 import type { LoginUser } from '#modules/identity/application/useCases/loginUser.ts';
+import type { LogoutUser } from '#modules/identity/application/useCases/logoutUser.ts';
 import type { RegisterUser } from '#modules/identity/application/useCases/registerUser.ts';
 import { InvalidCredentialsError } from '#modules/identity/domain/errors/invalidCredentialsError.ts';
 import { createIdentityRouter } from '#modules/identity/presentation/routes/identityRouter.ts';
@@ -23,10 +24,11 @@ function setup() {
     const execute = jest.fn<LoginUser['execute']>();
     const loginUser = { execute };
     const registerUser = { execute: jest.fn<RegisterUser['execute']>() };
+    const logoutUser = { execute: jest.fn<LogoutUser['execute']>() };
     const app = express();
 
     app.use(express.json());
-    app.use(createIdentityRouter({ registerUser, loginUser }));
+    app.use(createIdentityRouter({ registerUser, loginUser, logoutUser }));
     app.use(errorHandler);
 
     return { app, execute, registerUser };
