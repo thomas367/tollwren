@@ -9,6 +9,7 @@ export interface LoginUserResponseDto {
     accessToken: string;
     tokenType: 'Bearer';
     expiresInSeconds: number;
+    refreshToken: string;
 }
 
 export function parseLoginUserRequest(body: unknown): LoginUserRequestDto {
@@ -40,7 +41,7 @@ export function parseLoginUserRequest(body: unknown): LoginUserRequestDto {
 }
 
 export function toLoginUserResponse(result: LoginUserResult): LoginUserResponseDto {
-    const { accessToken, expiresInSeconds } = result;
+    const { accessToken, expiresInSeconds, refreshToken } = result;
 
-    return { accessToken, tokenType: 'Bearer', expiresInSeconds };
+    return { accessToken, tokenType: 'Bearer', expiresInSeconds, refreshToken };
 }

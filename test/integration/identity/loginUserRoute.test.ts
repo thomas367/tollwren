@@ -37,7 +37,7 @@ function setup() {
 }
 
 describe('POST /auth/login', () => {
-    it('returns 200 with a bearer token and the expiration duration supplied by LoginUser', async () => {
+    it('returns 200 with an access token, refresh token and expiration duration', async () => {
         const { app, execute, registerUser } = setup();
 
         execute.mockResolvedValueOnce(tokenResult);
@@ -50,6 +50,7 @@ describe('POST /auth/login', () => {
             accessToken: tokenResult.accessToken,
             tokenType: 'Bearer',
             expiresInSeconds: tokenResult.expiresInSeconds,
+            refreshToken: tokenResult.refreshToken,
         });
         expect(execute).toHaveBeenCalledTimes(1);
         expect(execute).toHaveBeenCalledWith(validInput);
@@ -75,9 +76,9 @@ describe('POST /auth/login', () => {
             accessToken: tokenResult.accessToken,
             tokenType: 'Bearer',
             expiresInSeconds: tokenResult.expiresInSeconds,
+            refreshToken: tokenResult.refreshToken,
         });
 
-        expect(response.body).not.toHaveProperty('refreshToken');
         expect(response.body).not.toHaveProperty('password');
         expect(response.body).not.toHaveProperty('passwordHash');
         expect(response.body).not.toHaveProperty('email');

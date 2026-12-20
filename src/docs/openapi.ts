@@ -266,7 +266,7 @@ export const openapi = {
             },
             LoginUserResponse: {
                 type: 'object',
-                required: ['accessToken', 'tokenType', 'expiresInSeconds'],
+                required: ['accessToken', 'tokenType', 'expiresInSeconds', 'refreshToken'],
                 additionalProperties: false,
                 properties: {
                     accessToken: {
@@ -284,6 +284,14 @@ export const openapi = {
                         minimum: 1,
                         description: 'Access token lifetime in seconds.',
                         example: 900,
+                    },
+                    refreshToken: {
+                        type: 'string',
+                        description:
+                            'Single-use opaque refresh token. ' +
+                            'The session expires seven days after login. ' +
+                            'Each successful refresh replaces this token without extending the session expiration.',
+                        example: 'xK9mP2vL7qN4sR8wY1zB6cD3fG5hJ0aT9uE2iO7pQ4M',
                     },
                 },
             },

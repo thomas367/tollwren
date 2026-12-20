@@ -3,7 +3,9 @@ export const loginUserOperation = {
     summary: 'Authenticate a user',
     description:
         'Authenticates an active user using their email address and password. ' +
-        'Returns a JWT access token that can be used to access protected endpoints.',
+        'Returns a JWT access token and an opaque refresh token. ' +
+        'Each successful login creates an independent session with a fixed seven-day lifetime. ' +
+        'Use POST /auth/refresh to obtain a new token pair.',
     operationId: 'loginUser',
     security: [],
     requestBody: {
