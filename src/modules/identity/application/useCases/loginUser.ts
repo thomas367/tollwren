@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import type { LoginAttemptLimiter } from '#modules/identity/application/ports/loginAttemptLimiter.ts';
 import type { PasswordHasher } from '#modules/identity/application/ports/passwordHasher.ts';
 import type { RefreshTokenService } from '#modules/identity/application/ports/refreshTokenService.ts';
 import type { TokenService } from '#modules/identity/application/ports/tokenService.ts';
@@ -29,6 +30,7 @@ export class LoginUser {
     private readonly dummyPasswordHash: string;
     private readonly refreshTokenService: RefreshTokenService;
     private readonly refreshTokenRepository: RefreshTokenRepository;
+    private readonly loginAttemptLimiter: LoginAttemptLimiter;
 
     constructor(
         userRepository: UserRepository,
@@ -37,6 +39,7 @@ export class LoginUser {
         dummyPasswordHash: string,
         refreshTokenService: RefreshTokenService,
         refreshTokenRepository: RefreshTokenRepository,
+        loginAttemptLimiter: LoginAttemptLimiter,
     ) {
         this.userRepository = userRepository;
         this.passwordHasher = passwordHasher;
@@ -44,17 +47,23 @@ export class LoginUser {
         this.dummyPasswordHash = dummyPasswordHash;
         this.refreshTokenService = refreshTokenService;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.loginAttemptLimiter = loginAttemptLimiter;
     }
 
     async execute(input: LoginUserInput): Promise<LoginUserResult> {
         const email = new Email(input.email);
+        await this.loginAttemptLimiter.check(email);
         const existingUser = await this.userRepository.findByEmail(email);
         const passwordHash = existingUser?.passwordHash ?? this.dummyPasswordHash;
         const validPassword = await this.passwordHasher.verify(input.password, passwordHash);
 
         if (!existingUser || !existingUser.isActive || !validPassword) {
+            await this.loginAttemptLimiter.recordFailure(email);
+
             throw new InvalidCredentialsError();
         }
+
+        await this.loginAttemptLimiter.recordSuccess(email);
 
         const { accessToken, expiresInSeconds } = await this.tokenService.generateAccessToken({
             userId: existingUser.id,

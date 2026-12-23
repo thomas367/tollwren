@@ -2,6 +2,8 @@ import { createClient } from 'redis';
 
 import type { RedisConfig } from '#shared/infrastructure/redis/redisConfig.ts';
 
+export type RedisClient = ReturnType<typeof createRedisClient>;
+
 export function createRedisClient(config: RedisConfig) {
     const client = createClient({
         url: config.url,

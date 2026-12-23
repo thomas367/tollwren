@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import type { LoginAttemptLimiter } from '#modules/identity/application/ports/loginAttemptLimiter.ts';
 import { LoginUser, type LoginUserInput } from '#modules/identity/application/useCases/loginUser.ts';
 import { User } from '#modules/identity/domain/entities/user.ts';
 import { UserRole } from '#modules/identity/domain/enums/userRole.ts';
 import { InvalidCredentialsError } from '#modules/identity/domain/errors/invalidCredentialsError.ts';
 import { InvalidEmailError } from '#modules/identity/domain/errors/invalidEmailError.ts';
+import { LoginRateLimitExceededError } from '#modules/identity/domain/errors/loginRateLimitExceededError.ts';
 import { Email } from '#modules/identity/domain/valueObjects/email.ts';
 import { FakePasswordHasher } from '#test/helpers/identity/fakePasswordHasher.ts';
 import { FakeRefreshTokenService } from '#test/helpers/identity/fakeRefreshTokenService.ts';
@@ -26,6 +28,11 @@ describe('LoginUser', () => {
     let input: LoginUserInput;
     let user: User;
     let dummyPasswordHash: string;
+    let loginAttemptLimiter: {
+        check: jest.Mock<LoginAttemptLimiter['check']>;
+        recordFailure: jest.Mock<LoginAttemptLimiter['recordFailure']>;
+        recordSuccess: jest.Mock<LoginAttemptLimiter['recordSuccess']>;
+    };
 
     beforeEach(async () => {
         jest.useFakeTimers();
@@ -39,6 +46,12 @@ describe('LoginUser', () => {
 
         dummyPasswordHash = await passwordHasher.hash('DummyPassword1!');
 
+        loginAttemptLimiter = {
+            check: jest.fn<LoginAttemptLimiter['check']>().mockResolvedValue(undefined),
+            recordFailure: jest.fn<LoginAttemptLimiter['recordFailure']>().mockResolvedValue(undefined),
+            recordSuccess: jest.fn<LoginAttemptLimiter['recordSuccess']>().mockResolvedValue(undefined),
+        };
+
         loginUser = new LoginUser(
             userRepository,
             passwordHasher,
@@ -46,6 +59,7 @@ describe('LoginUser', () => {
             dummyPasswordHash,
             refreshTokenService,
             refreshTokenRepository,
+            loginAttemptLimiter,
         );
 
         input = {
@@ -566,6 +580,199 @@ describe('LoginUser', () => {
             jest.spyOn(refreshTokenRepository, 'save').mockRejectedValueOnce(error);
 
             await expect(loginUser.execute(input)).rejects.toBe(error);
+        });
+    });
+
+    describe('Login attempt protection', () => {
+        it('should check the normalized email before authentication', async () => {
+            await loginUser.execute({
+                ...input,
+                email: '  THOMAS@EXAMPLE.COM  ',
+            });
+
+            expect(loginAttemptLimiter.check).toHaveBeenCalledTimes(1);
+            expect(loginAttemptLimiter.check).toHaveBeenCalledWith(new Email(input.email));
+        });
+
+        it('should reset failed attempts after successful authentication', async () => {
+            await loginUser.execute(input);
+
+            expect(loginAttemptLimiter.recordSuccess).toHaveBeenCalledTimes(1);
+            expect(loginAttemptLimiter.recordSuccess).toHaveBeenCalledWith(new Email(input.email));
+            expect(loginAttemptLimiter.recordFailure).not.toHaveBeenCalled();
+        });
+
+        it('should record a failed attempt for an incorrect password', async () => {
+            await expect(
+                loginUser.execute({
+                    ...input,
+                    password: 'WrongPassword1!',
+                }),
+            ).rejects.toThrow(InvalidCredentialsError);
+
+            expect(loginAttemptLimiter.recordFailure).toHaveBeenCalledTimes(1);
+            expect(loginAttemptLimiter.recordFailure).toHaveBeenCalledWith(new Email(input.email));
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should record a failed attempt for an unknown email', async () => {
+            const unknownEmail = 'unknown@example.com';
+
+            await expect(
+                loginUser.execute({
+                    ...input,
+                    email: unknownEmail,
+                }),
+            ).rejects.toThrow(InvalidCredentialsError);
+
+            expect(loginAttemptLimiter.recordFailure).toHaveBeenCalledTimes(1);
+            expect(loginAttemptLimiter.recordFailure).toHaveBeenCalledWith(new Email(unknownEmail));
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should record a failed attempt for an inactive user', async () => {
+            user.deactivate();
+
+            await userRepository.save(user);
+
+            await expect(loginUser.execute(input)).rejects.toThrow(InvalidCredentialsError);
+
+            expect(loginAttemptLimiter.recordFailure).toHaveBeenCalledTimes(1);
+            expect(loginAttemptLimiter.recordFailure).toHaveBeenCalledWith(new Email(input.email));
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should reject a blocked email before looking up the user or verifying the password', async () => {
+            const error = new LoginRateLimitExceededError(900);
+
+            loginAttemptLimiter.check.mockRejectedValueOnce(error);
+
+            const findByEmailSpy = jest.spyOn(userRepository, 'findByEmail');
+            const verifySpy = jest.spyOn(passwordHasher, 'verify');
+            const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(findByEmailSpy).not.toHaveBeenCalled();
+            expect(verifySpy).not.toHaveBeenCalled();
+            expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordFailure).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should reject a concurrent lockout while recording successful authentication', async () => {
+            const error = new LoginRateLimitExceededError(895);
+
+            loginAttemptLimiter.recordSuccess.mockRejectedValueOnce(error);
+
+            const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
+        });
+
+        it('should propagate a concurrent lockout while recording a failed attempt', async () => {
+            const error = new LoginRateLimitExceededError(899);
+
+            loginAttemptLimiter.recordFailure.mockRejectedValueOnce(error);
+
+            await expect(
+                loginUser.execute({
+                    ...input,
+                    password: 'WrongPassword1!',
+                }),
+            ).rejects.toBe(error);
+
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should propagate failures when checking login attempts', async () => {
+            const error = new Error('Redis connection failed');
+
+            loginAttemptLimiter.check.mockRejectedValueOnce(error);
+
+            const findByEmailSpy = jest.spyOn(userRepository, 'findByEmail');
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(findByEmailSpy).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordFailure).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should propagate failures when recording a failed attempt', async () => {
+            const error = new Error('Redis connection failed');
+
+            loginAttemptLimiter.recordFailure.mockRejectedValueOnce(error);
+
+            await expect(
+                loginUser.execute({
+                    ...input,
+                    password: 'WrongPassword1!',
+                }),
+            ).rejects.toBe(error);
+
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should prevent token generation when resetting failed attempts fails', async () => {
+            const error = new Error('Redis connection failed');
+
+            loginAttemptLimiter.recordSuccess.mockRejectedValueOnce(error);
+
+            const generateSpy = jest.spyOn(tokenService, 'generateAccessToken');
+            const refreshSpy = jest.spyOn(refreshTokenService, 'generate');
+            const saveSpy = jest.spyOn(refreshTokenRepository, 'save');
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(generateSpy).not.toHaveBeenCalled();
+            expect(refreshSpy).not.toHaveBeenCalled();
+            expect(saveSpy).not.toHaveBeenCalled();
+        });
+
+        it('should not record a failed attempt when password verification throws', async () => {
+            const error = new Error('Password verification failed');
+
+            jest.spyOn(passwordHasher, 'verify').mockRejectedValueOnce(error);
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(loginAttemptLimiter.recordFailure).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should not record a failed attempt when the repository lookup fails', async () => {
+            const error = new Error('Database connection failed');
+
+            jest.spyOn(userRepository, 'findByEmail').mockRejectedValueOnce(error);
+
+            await expect(loginUser.execute(input)).rejects.toBe(error);
+
+            expect(loginAttemptLimiter.recordFailure).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
+        });
+
+        it('should reject an invalid email before checking login attempts', async () => {
+            await expect(
+                loginUser.execute({
+                    ...input,
+                    email: 'invalid-email',
+                }),
+            ).rejects.toThrow(InvalidEmailError);
+
+            expect(loginAttemptLimiter.check).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordFailure).not.toHaveBeenCalled();
+            expect(loginAttemptLimiter.recordSuccess).not.toHaveBeenCalled();
         });
     });
 });

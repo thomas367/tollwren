@@ -35,7 +35,7 @@ try {
     console.log('Redis connected');
 
     // Create the Express application
-    const app = await createApp(pool);
+    const app = await createApp(pool, redisClient);
 
     // Start the HTTP server
     const server = app.listen(PORT);

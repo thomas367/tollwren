@@ -10,12 +10,13 @@ import { createIdentityModule } from '#modules/identity/createIdentityModule.ts'
 import { UserRole } from '#modules/identity/domain/enums/userRole.ts';
 import { authorize } from '#modules/identity/presentation/middlewares/authorize.ts';
 import { createIdentityRouter } from '#modules/identity/presentation/routes/identityRouter.ts';
+import type { RedisClient } from '#shared/infrastructure/redis/redisClient.ts';
 import { errorHandler } from '#shared/presentation/http/middlewares/errorHandler.ts';
 
-export async function createApp(pool: Pool): Promise<Express> {
+export async function createApp(pool: Pool, redisClient: RedisClient): Promise<Express> {
     const app = express();
     const catalog = createCatalogModule(pool);
-    const identity = await createIdentityModule(pool);
+    const identity = await createIdentityModule(pool, redisClient);
 
     app.use(express.json());
     app.use(
