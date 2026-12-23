@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 
 import type { LoginUser } from '#modules/identity/application/useCases/loginUser.ts';
 import { InvalidCredentialsError } from '#modules/identity/domain/errors/invalidCredentialsError.ts';
+import { LoginRateLimitExceededError } from '#modules/identity/domain/errors/loginRateLimitExceededError.ts';
 import {
     type LoginUserRequestDto,
     parseLoginUserRequest,
@@ -27,6 +28,13 @@ export function createLoginUserHandler(loginUser: Pick<LoginUser, 'execute'>): R
         } catch (error) {
             if (error instanceof InvalidCredentialsError) {
                 res.status(401).json({ error: error.message });
+                return;
+            }
+
+            if (error instanceof LoginRateLimitExceededError) {
+                res.set('Retry-After', String(error.retryAfterSeconds));
+                res.set('Cache-Control', 'no-store');
+                res.status(429).json({ error: error.message });
                 return;
             }
 

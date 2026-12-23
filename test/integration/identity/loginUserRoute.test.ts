@@ -7,6 +7,7 @@ import type { LogoutUser } from '#modules/identity/application/useCases/logoutUs
 import type { RefreshAccessToken } from '#modules/identity/application/useCases/refreshAccessToken.ts';
 import type { RegisterUser } from '#modules/identity/application/useCases/registerUser.ts';
 import { InvalidCredentialsError } from '#modules/identity/domain/errors/invalidCredentialsError.ts';
+import { LoginRateLimitExceededError } from '#modules/identity/domain/errors/loginRateLimitExceededError.ts';
 import { createIdentityRouter } from '#modules/identity/presentation/routes/identityRouter.ts';
 import { errorHandler } from '#shared/presentation/http/middlewares/errorHandler.ts';
 
@@ -254,6 +255,44 @@ describe('POST /auth/login', () => {
             } finally {
                 consoleSpy.mockRestore();
             }
+        });
+    });
+
+    describe('Login attempt protection', () => {
+        it('returns 429 when login attempts are blocked', async () => {
+            const { app, execute } = setup();
+
+            execute.mockRejectedValueOnce(new LoginRateLimitExceededError(900));
+
+            const response = await request(app).post('/auth/login').send(validInput);
+
+            expect(response.status).toBe(429);
+            expect(response.body).toEqual({
+                error: 'Too many login attempts',
+            });
+            expect(execute).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([1, 30, 450, 900])('returns Retry-After with %s seconds', async (retryAfterSeconds) => {
+            const { app, execute } = setup();
+
+            execute.mockRejectedValueOnce(new LoginRateLimitExceededError(retryAfterSeconds));
+
+            const response = await request(app).post('/auth/login').send(validInput);
+
+            expect(response.status).toBe(429);
+            expect(response.headers['retry-after']).toBe(String(retryAfterSeconds));
+        });
+
+        it('prevents caching of blocked login responses', async () => {
+            const { app, execute } = setup();
+
+            execute.mockRejectedValueOnce(new LoginRateLimitExceededError(900));
+
+            const response = await request(app).post('/auth/login').send(validInput);
+
+            expect(response.status).toBe(429);
+            expect(response.headers['cache-control']).toBe('no-store');
         });
     });
 });
